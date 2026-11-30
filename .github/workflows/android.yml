@@ -3,7 +3,7 @@ name: Android Debug CI/CD Rho.Studio®
 on:
   workflow_dispatch: 
   push:
-    branches: [ "48-navigation-uis" ]
+    branches: [ "50-user-profile-screen-ui" ]
   pull_request:
     branches: [ "dev" , "pre-release" ]
 
