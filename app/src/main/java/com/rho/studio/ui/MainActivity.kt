@@ -3,7 +3,7 @@
  * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
  * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
  * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
- * ██║  ██║██║  ██║╚██████╔╝    ███████║   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
+ * ██║  ██║██║  ██║╚██████╔╝    ███████╗   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
  * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
  *
  * ==========================================================================
@@ -15,7 +15,7 @@
  * Description:
  *      The primary entry point for the RHO Studio application, migrated to 
  *      pure Jetpack Compose.
- *      Screen Assembly: Built LoginScreen and HomeScreen to unify the components.
+ *      Screen Assembly: Built LoginScreen, HomeScreen, and ProfileScreen.
  *      Main Entry Point: Migrated MainActivity to ComponentActivity.
  *      Navigation: Implemented NavHost for routing based on SessionManager state.
  *      Dagger Scoping: Orchestrates UserComponent lifecycle, ensuring data cleanup
@@ -43,14 +43,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.rho.studio.ui.core.data.manager.SessionManager
+import com.rho.studio.ui.core.data.manager.ThemeManager
 import com.rho.studio.ui.core.domain.model.SessionState
-import com.rho.studio.ui.core.ui.common.HeaderViewModel
+import com.rho.studio.ui.core.ui.theme.UITheme
+import com.rho.studio.ui.di.ComponentManager
 import com.rho.studio.ui.features.auth.LoginScreen
 import com.rho.studio.ui.features.auth.LoginViewModel
 import com.rho.studio.ui.features.home.HomeScreen
 import com.rho.studio.ui.features.home.HomeViewModel
-import com.rho.studio.ui.core.ui.theme.UITheme
-import com.rho.studio.ui.di.ComponentManager
+import com.rho.studio.ui.features.profile.ProfileScreen
+import com.rho.studio.ui.features.profile.ProfileViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -58,17 +60,19 @@ class MainActivity : ComponentActivity() {
 
     /**
      * # Dependency Injection Integration
-     * Field injection of the SessionManager SSOT. This removes manual singleton access
-     * and ensures the class is provisioned by the Dagger CoreComponent.
+     * Field injection of SessionManager and ThemeManager.
      */
     @Inject
     lateinit var sessionManager: SessionManager
-    
+
+    @Inject
+    lateinit var themeManager: ThemeManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Bootstrapping: Connects the Activity to the Dagger dependency graph.
         ComponentManager.getAppComponent().inject(this)
-        
+
         /**
          * # Reactive Error Feedback
          * Globally collects infrastructure errors and displays them as Toasts, 
@@ -84,7 +88,8 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            UITheme {
+            val themeMode by themeManager.themeMode.collectAsState()
+            UITheme(themeMode = themeMode) {
                 MainContent()
             }
         }
@@ -93,7 +98,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun MainContent() {
         val navController = rememberNavController()
-        
+
         /**
          * # Sealed State Management
          * Uses a sealed class (SessionState) instead of simple booleans to prevent
@@ -125,14 +130,14 @@ class MainActivity : ComponentActivity() {
                 }
             } else {
                 loginViewModel.resetForm()
-                
+
                 /**
                  * # Secure Session Isolation
                  * Atomically destroys the authenticated dependency graph on logout,
                  * ensuring PII (Personally Identifiable Information) is binary-purged from memory.
                  */
                 ComponentManager.destroyUserComponent()
-                
+
                 navController.navigate("login") {
                     popUpTo("home") { inclusive = true }
                 }
@@ -142,7 +147,7 @@ class MainActivity : ComponentActivity() {
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
-                startDestination = if (isAuthenticated) "home" else "login"
+                startDestination = if (isAuthenticated) "home" else "login",
             ) {
                 composable("login") {
                     LoginScreen(viewModel = loginViewModel)
@@ -150,16 +155,28 @@ class MainActivity : ComponentActivity() {
                 composable("home") {
                     /**
                      * # Tiered DI Scoping
-                     * Home and Header ViewModels are provided by the dynamic UserComponent,
+                     * ViewModels are provided by the dynamic UserComponent,
                      * which only exists while the user is actively authenticated.
                      */
                     val userFactory = ComponentManager.createUserComponent().viewModelFactory()
                     val homeViewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
-                    val headerViewModel: HeaderViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
-                    
+                    val headerViewModel: com.rho.studio.ui.core.ui.headers.HeaderViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
+
                     HomeScreen(
                         homeViewModel = homeViewModel,
-                        headerViewModel = headerViewModel
+                        headerViewModel = headerViewModel,
+                        themeManager = themeManager,
+                        onProfileClick = { navController.navigate("profile") },
+                    )
+                }
+                composable("profile") {
+                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
+                    val profileViewModel: ProfileViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
+
+                    ProfileScreen(
+                        viewModel = profileViewModel,
+                        onBackClick = { navController.popBackStack() },
+                        onLogoutClick = { profileViewModel.logout() },
                     )
                 }
             }
@@ -181,7 +198,7 @@ class MainActivity : ComponentActivity() {
     private fun LoadingOverlay() {
         Box(
             modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             CircularProgressIndicator()
         }
