@@ -3,7 +3,7 @@
  * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
  * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
  * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
- * ██║  ██║██║  ██║╚██████╔╝    ███████║   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
+ * ██║  ██║██║  ██║╚██████╔╝    ███████╗   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
  * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
  *
  * ============================================================================
@@ -14,21 +14,10 @@
  * ============================================================================
  * Description:
  *      A reusable footer component designed for consistent placement at the
- *      bottom of screens to provide access to essential session-level
- *      actions. It ensures a uniform user experience across different
- *      modules by standardizing the appearance and behavior of the
- *      logout mechanism.
- *
- *      Key Features:
- *          • Session Management: Provides a clear logout entry point,
- *            delegating the action to the caller via a callback.
- *          • Semantic Styling: Utilizes the brand's primary red (rho_red)
- *            to visually communicate the destructive nature of the action.
- *          • Adaptive Layout: Configured to span the full width with
- *            standard padding for high touch-target visibility.
+ *      bottom of screens.
  * ============================================================================
  */
-package com.rho.studio.ui.core.ui.common
+package com.rho.studio.ui.core.ui.footers
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -46,7 +35,7 @@ import com.rho.studio.ui.core.ui.R
 @Composable
 fun PageFooter(
     onLogoutClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     TextButton(
         onClick = onLogoutClick,
@@ -55,8 +44,8 @@ fun PageFooter(
             .fillMaxWidth()
             .padding(16.dp),
         colors = ButtonDefaults.textButtonColors(
-            contentColor = colorResource(id = R.color.rho_red)
-        )
+            contentColor = colorResource(id = R.color.rho_red),
+        ),
     ) {
         Text(text = stringResource(id = R.string.logout))
     }

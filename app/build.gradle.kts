@@ -45,6 +45,7 @@ dependencies {
     implementation(project(path = ":core:ui"))
     implementation(project(path = ":features:auth"))
     implementation(project(path = ":features:home"))
+    implementation(project(path = ":features:profile"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

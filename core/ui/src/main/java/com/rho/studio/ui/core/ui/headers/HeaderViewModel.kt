@@ -4,7 +4,7 @@
  * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
  * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
  * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
- * ██║  ██║██║  ██║╚██████╔╝    ███████║   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
+ * ██║  ██║██║  ██║╚██████╔╝    ███████╗   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
  * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
  *
  * ==========================================================================
@@ -14,13 +14,13 @@
  * Date:         2026-08-18
  * ==========================================================================
  * Description:
- *      ViewModel for the reusable PageHeaderFragment.
+ *      ViewModel for the reusable PageHeader composable.
  *      Decouples the header from feature-specific ViewModels by sourcing
  *      user data directly from the SessionManager and managing the
  *      page-specific title state reactively.
  * ==========================================================================
  */
-package com.rho.studio.ui.core.ui.common
+package com.rho.studio.ui.core.ui.headers
 
 import com.rho.studio.ui.core.ui.base.BaseViewModel
 import com.rho.studio.ui.core.data.manager.SessionManager

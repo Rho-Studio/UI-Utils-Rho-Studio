@@ -3,7 +3,7 @@
  * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
  * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
  * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
- * ██║  ██║██║  ██║╚██████╔╝    ███████║   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
+ * ██║  ██║██║  ██║╚██████╔╝    ███████╗   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
  * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
  *
  * ============================================================================
@@ -16,18 +16,9 @@
  *      A top navigation bar component conforming to the Rho Studio design
  *      system specifications. It renders a frosted glassmorphism floating bar
  *      containing pill-shaped capsule navigation tabs.
- *
- *      Key Features:
- *          • Glassmorphism Container: Translucent tinted background with specular
- *            border highlights and floating drop shadow.
- *          • Glass Capsule Tabs: Translucent pill items with specular edges for
- *            inactive tabs and crisp highlight styling for the active tab.
- *          • Unidirectional Event Handling: Delegates tab selection events
- *            to caller via callbacks.
- *          • Accessibility & Truncation: Single-line ellipsis text handling.
  * ============================================================================
  */
-package com.rho.studio.ui.core.ui.common
+package com.rho.studio.ui.core.ui.navigation
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -56,26 +47,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rho.studio.ui.core.ui.R
 
-/**
- * Encapsulates data required to render a tab item in the [TopNavigationBar].
- *
- * @property id Unique identifier for the navigation destination.
- * @property title Display label for the tab.
- */
 data class TopNavItem(
     val id: String,
     val title: String,
 )
 
-/**
- * Frosted glassmorphism top navigation bar composable implementing the Rho Studio header navigation.
- *
- * @param items Collection of navigation items to render as capsule tabs.
- * @param selectedItemId ID of the currently selected navigation tab.
- * @param onTabSelected Callback triggered when a tab is tapped.
- * @param modifier Custom layout modifier.
- * @param backgroundColor Base background color for the translucent glass bar (defaults to RhoRed).
- */
 @Composable
 fun TopNavigationBar(
     items: List<TopNavItem>,

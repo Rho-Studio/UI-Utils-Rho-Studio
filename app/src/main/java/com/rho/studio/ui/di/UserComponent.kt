@@ -28,12 +28,13 @@ import com.rho.studio.ui.core.data.di.CoreComponent
 import com.rho.studio.ui.core.ui.di.DaggerViewModelFactory
 import com.rho.studio.ui.core.ui.di.UserScope
 import com.rho.studio.ui.features.home.di.HomeModule
+import com.rho.studio.ui.features.profile.di.ProfileModule
 import dagger.Component
 
 @UserScope
 @Component(
     dependencies = [CoreComponent::class],
-    modules = [HomeModule::class, com.rho.studio.ui.core.ui.di.UIModule::class]
+    modules = [HomeModule::class, ProfileModule::class, com.rho.studio.ui.core.ui.di.UIModule::class]
 )
 interface UserComponent {
     fun viewModelFactory(): DaggerViewModelFactory

@@ -29,4 +29,5 @@ include(":core:data")
 include(":core:ui")
 include(":features:auth")
 include(":features:home")
+include(":features:profile")
  
