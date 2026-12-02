@@ -19,7 +19,7 @@
 package com.rho.studio.ui.core.ui.di
 
 import androidx.lifecycle.ViewModel
-import com.rho.studio.ui.core.ui.common.HeaderViewModel
+import com.rho.studio.ui.core.ui.headers.HeaderViewModel
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.IntoMap

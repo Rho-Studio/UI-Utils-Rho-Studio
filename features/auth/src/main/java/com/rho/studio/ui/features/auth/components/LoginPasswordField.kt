@@ -3,7 +3,7 @@
  * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
  * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
  * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
- * ██║  ██║██║  ██║╚██████╔╝    ███████║   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
+ * ██║  ██║██║  ██║╚██████╔╝    ███████╗   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
  * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
  *
  * ==============================================================================================
@@ -41,16 +41,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.rho.studio.ui.core.ui.R
-import com.rho.studio.ui.features.auth.LoginViewModel
 import com.rho.studio.ui.core.ui.theme.ErrorRed
 import com.rho.studio.ui.core.ui.theme.RhoStrongGray
-import com.rho.studio.ui.core.ui.theme.SilverGray
-import com.rho.studio.ui.core.ui.theme.TitleGray
+import com.rho.studio.ui.features.auth.LoginViewModel
 
 @Composable
 fun LoginPasswordField(
     viewModel: LoginViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val passwordError by viewModel.passwordError.collectAsState()
     var passwordVisible by remember { mutableStateOf(false) }
@@ -62,13 +60,17 @@ fun LoginPasswordField(
         modifier = modifier.fillMaxWidth(),
         isError = passwordError != null,
         colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = RhoStrongGray,
+            unfocusedTextColor = RhoStrongGray,
             focusedBorderColor = RhoStrongGray,
-            unfocusedBorderColor = SilverGray,
+            unfocusedBorderColor = RhoStrongGray,
             errorBorderColor = ErrorRed,
             focusedLabelColor = RhoStrongGray,
-            unfocusedLabelColor = TitleGray,
+            unfocusedLabelColor = RhoStrongGray,
             focusedLeadingIconColor = RhoStrongGray,
-            unfocusedLeadingIconColor = TitleGray
+            unfocusedLeadingIconColor = RhoStrongGray,
+            focusedTrailingIconColor = RhoStrongGray,
+            unfocusedTrailingIconColor = RhoStrongGray,
         ),
         supportingText = {
             if (passwordError != null) {
@@ -88,6 +90,6 @@ fun LoginPasswordField(
         },
         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        singleLine = true
+        singleLine = true,
     )
 }

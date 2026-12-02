@@ -20,6 +20,7 @@ package com.rho.studio.ui.core.data.di
 
 import android.content.Context
 import com.rho.studio.ui.core.data.manager.SessionManager
+import com.rho.studio.ui.core.data.manager.ThemeManager
 import com.rho.studio.ui.core.domain.repository.SessionRepository
 import com.rho.studio.ui.core.domain.repository.AuthRepository
 import com.rho.studio.ui.core.domain.usecase.SessionManagerInterface
@@ -33,6 +34,7 @@ interface CoreComponent {
     fun context(): Context
     fun sessionRepository(): SessionRepository
     fun sessionManager(): SessionManager
+    fun themeManager(): ThemeManager
     fun sessionManagerInterface(): SessionManagerInterface
     fun authRepository(): AuthRepository
 }

@@ -3,7 +3,7 @@
  * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
  * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
  * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
- * ██║  ██║██║  ██║╚██████╔╝    ███████║   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
+ * ██║  ██║██║  ██║╚██████╔╝    ███████╗   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
  * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
  *
  * ==============================================================================================
@@ -33,16 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.rho.studio.ui.core.ui.R
-import com.rho.studio.ui.features.auth.LoginViewModel
 import com.rho.studio.ui.core.ui.theme.ErrorRed
 import com.rho.studio.ui.core.ui.theme.RhoStrongGray
-import com.rho.studio.ui.core.ui.theme.SilverGray
-import com.rho.studio.ui.core.ui.theme.TitleGray
+import com.rho.studio.ui.features.auth.LoginViewModel
 
 @Composable
 fun LoginEmailField(
     viewModel: LoginViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val emailError by viewModel.emailError.collectAsState()
 
@@ -53,13 +51,15 @@ fun LoginEmailField(
         modifier = modifier.fillMaxWidth(),
         isError = emailError != null,
         colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = RhoStrongGray,
+            unfocusedTextColor = RhoStrongGray,
             focusedBorderColor = RhoStrongGray,
-            unfocusedBorderColor = SilverGray,
+            unfocusedBorderColor = RhoStrongGray,
             errorBorderColor = ErrorRed,
             focusedLabelColor = RhoStrongGray,
-            unfocusedLabelColor = TitleGray,
+            unfocusedLabelColor = RhoStrongGray,
             focusedLeadingIconColor = RhoStrongGray,
-            unfocusedLeadingIconColor = TitleGray
+            unfocusedLeadingIconColor = RhoStrongGray,
         ),
         supportingText = {
             if (emailError != null) {
@@ -70,6 +70,6 @@ fun LoginEmailField(
             Icon(imageVector = Icons.Default.Email, contentDescription = null)
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-        singleLine = true
+        singleLine = true,
     )
 }
