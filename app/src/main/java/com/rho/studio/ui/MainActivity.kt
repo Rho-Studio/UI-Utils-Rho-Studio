@@ -10,7 +10,7 @@
  * File:         MainActivity.kt
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-08-17
+ * Date:         2026-12-03
  * ==========================================================================
  * Description:
  *      The primary entry point for the RHO Studio application, migrated to 
@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
     /**
      * # Dependency Injection Integration
      * Field injection of SessionManager and ThemeManager.
+     * Ensures the class is provisioned by the Dagger CoreComponent.
      */
     @Inject
     lateinit var sessionManager: SessionManager
@@ -123,9 +124,15 @@ class MainActivity : ComponentActivity() {
         val appFactory = ComponentManager.getAppComponent().viewModelFactory()
         val loginViewModel: LoginViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = appFactory)
 
+        /** side effect observer that executes navigation
+         * and lifecycle logic in response to authentication state transitions.**/
         LaunchedEffect(isAuthenticated) {
             if (isAuthenticated) {
                 navController.navigate("home") {
+                    /**Removes "login" screen from the navigation stack.
+                     * This ensures pressing the system Back button from the Home screen
+                     * exits the app (or returns to the root) instead of navigating back
+                     * to the login screen while logged in.*/
                     popUpTo("login") { inclusive = true }
                 }
             } else {

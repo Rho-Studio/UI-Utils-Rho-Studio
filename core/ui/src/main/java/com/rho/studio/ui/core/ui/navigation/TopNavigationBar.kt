@@ -10,12 +10,21 @@
  * File:         TopNavigationBar.kt (composable UI)
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-11-19
+ * Date:         2026-12-03
  * ============================================================================
  * Description:
  *      A top navigation bar component conforming to the Rho Studio design
  *      system specifications. It renders a frosted glassmorphism floating bar
  *      containing pill-shaped capsule navigation tabs.
+ *
+ *      Key Features:
+ *          • Glassmorphism Container: Translucent tinted background with specular
+ *            border highlights and floating drop shadow.
+ *          • Glass Capsule Tabs: Translucent pill items with specular edges for
+ *            inactive tabs and crisp highlight styling for the active tab.
+ *          • Unidirectional Event Handling: Delegates tab selection events
+ *            to caller via callbacks.
+ *          • Accessibility & Truncation: Single-line ellipsis text handling.
  * ============================================================================
  */
 package com.rho.studio.ui.core.ui.navigation
@@ -52,6 +61,15 @@ data class TopNavItem(
     val title: String,
 )
 
+/**
+ * Frosted glassmorphism top navigation bar composable implementing the Rho Studio header navigation.
+ *
+ * @param items Collection of navigation items to render as capsule tabs.
+ * @param selectedItemId ID of the currently selected navigation tab.
+ * @param onTabSelected Callback triggered when a tab is tapped.
+ * @param modifier Custom layout modifier.
+ * @param backgroundColor Base background color for the translucent glass bar (defaults to RhoRed).
+ */
 @Composable
 fun TopNavigationBar(
     items: List<TopNavItem>,
