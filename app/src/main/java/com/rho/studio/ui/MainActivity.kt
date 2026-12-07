@@ -42,15 +42,21 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.rho.studio.ui.core.data.manager.SessionManager
 import com.rho.studio.ui.core.data.manager.ThemeManager
 import com.rho.studio.ui.core.domain.model.SessionState
+import com.rho.studio.ui.core.ui.navigation.AppRoute
 import com.rho.studio.ui.core.ui.theme.UITheme
 import com.rho.studio.ui.di.ComponentManager
 import com.rho.studio.ui.features.auth.LoginScreen
 import com.rho.studio.ui.features.auth.LoginViewModel
+import com.rho.studio.ui.features.balance.BalanceScreen
+import com.rho.studio.ui.features.balance.BalanceViewModel
 import com.rho.studio.ui.features.home.HomeScreen
 import com.rho.studio.ui.features.home.HomeViewModel
+import com.rho.studio.ui.features.loans.LoanDetailScreen
+import com.rho.studio.ui.features.loans.LoanDetailViewModel
 import com.rho.studio.ui.features.profile.ProfileScreen
 import com.rho.studio.ui.features.profile.ProfileViewModel
 import kotlinx.coroutines.launch
@@ -128,12 +134,12 @@ class MainActivity : ComponentActivity() {
          * and lifecycle logic in response to authentication state transitions.**/
         LaunchedEffect(isAuthenticated) {
             if (isAuthenticated) {
-                navController.navigate("home") {
+                navController.navigate(AppRoute.HomeRoute) {
                     /**Removes "login" screen from the navigation stack.
                      * This ensures pressing the system Back button from the Home screen
                      * exits the app (or returns to the root) instead of navigating back
                      * to the login screen while logged in.*/
-                    popUpTo("login") { inclusive = true }
+                    popUpTo<AppRoute.LoginRoute> { inclusive = true }
                 }
             } else {
                 loginViewModel.resetForm()
@@ -145,8 +151,8 @@ class MainActivity : ComponentActivity() {
                  */
                 ComponentManager.destroyUserComponent()
 
-                navController.navigate("login") {
-                    popUpTo("home") { inclusive = true }
+                navController.navigate(AppRoute.LoginRoute) {
+                    popUpTo<AppRoute.HomeRoute> { inclusive = true }
                 }
             }
         }
@@ -154,12 +160,12 @@ class MainActivity : ComponentActivity() {
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
-                startDestination = if (isAuthenticated) "home" else "login",
+                startDestination = if (isAuthenticated) AppRoute.HomeRoute else AppRoute.LoginRoute,
             ) {
-                composable("login") {
+                composable<AppRoute.LoginRoute> {
                     LoginScreen(viewModel = loginViewModel)
                 }
-                composable("home") {
+                composable<AppRoute.HomeRoute> {
                     /**
                      * # Tiered DI Scoping
                      * ViewModels are provided by the dynamic UserComponent,
@@ -173,10 +179,16 @@ class MainActivity : ComponentActivity() {
                         homeViewModel = homeViewModel,
                         headerViewModel = headerViewModel,
                         themeManager = themeManager,
-                        onProfileClick = { navController.navigate("profile") },
+                        onProfileClick = { navController.navigate(AppRoute.ProfileRoute) },
+                        onLoanClick = { loanId ->
+                            navController.navigate(AppRoute.LoanDetailRoute(loanId = loanId))
+                        },
+                        onBalanceClick = {
+                            navController.navigate(AppRoute.BalanceRoute)
+                        },
                     )
                 }
-                composable("profile") {
+                composable<AppRoute.ProfileRoute> {
                     val userFactory = ComponentManager.createUserComponent().viewModelFactory()
                     val profileViewModel: ProfileViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
 
@@ -184,6 +196,26 @@ class MainActivity : ComponentActivity() {
                         viewModel = profileViewModel,
                         onBackClick = { navController.popBackStack() },
                         onLogoutClick = { profileViewModel.logout() },
+                    )
+                }
+                composable<AppRoute.LoanDetailRoute> { backStackEntry ->
+                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
+                    val loanViewModel: LoanDetailViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
+                    val route: AppRoute.LoanDetailRoute = backStackEntry.toRoute()
+
+                    LoanDetailScreen(
+                        loanId = route.loanId,
+                        viewModel = loanViewModel,
+                        onBackClick = { navController.popBackStack() },
+                    )
+                }
+                composable<AppRoute.BalanceRoute> {
+                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
+                    val balanceViewModel: BalanceViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
+
+                    BalanceScreen(
+                        viewModel = balanceViewModel,
+                        onBackClick = { navController.popBackStack() },
                     )
                 }
             }
