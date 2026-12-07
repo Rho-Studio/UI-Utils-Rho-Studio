@@ -54,26 +54,26 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `default tab is inventory`() {
-        assertEquals("inv", viewModel.selectedTabId.value)
+    fun `default tab is loans`() {
+        assertEquals("loans", viewModel.selectedTabId.value)
     }
 
     @Test
     fun `selectTab updates selectedTabId state flow`() = runTest {
-        viewModel.selectTab("sales")
-        assertEquals("sales", viewModel.selectedTabId.value)
+        viewModel.selectTab("balance")
+        assertEquals("balance", viewModel.selectedTabId.value)
 
-        viewModel.selectTab("cust")
-        assertEquals("cust", viewModel.selectedTabId.value)
+        viewModel.selectTab("transfers")
+        assertEquals("transfers", viewModel.selectedTabId.value)
     }
 
     @Test
-    fun `services returns standard service modules`() {
+    fun `services returns standard fintech service modules`() {
         val services = viewModel.services.value
         assertEquals(4, services.size)
-        assertEquals("inv", services[0].id)
-        assertEquals("sales", services[1].id)
-        assertEquals("cust", services[2].id)
-        assertEquals("rep", services[3].id)
+        assertEquals("loans", services[0].id)
+        assertEquals("balance", services[1].id)
+        assertEquals("transfers", services[2].id)
+        assertEquals("cards", services[3].id)
     }
 }

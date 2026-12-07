@@ -12,8 +12,16 @@
     <string name="welcome_user">Welcome, %s!</string>
     <string name="logout">Logout</string>
     <string name="home_title">Home Dashboard</string>
+    <string name="module_loans">Loans</string>
+    <string name="module_balance">Balance</string>
+    <string name="module_transfers">Transfers</string>
+    <string name="module_cards">Cards</string>
     <string name="module_inventory">Inventory</string>
     <string name="module_sales">Sales</string>
     <string name="module_customers">Customers</string>
     <string name="module_reports">Reports</string>
+    <string name="balance_title">Account Balance</string>
+    <string name="personal_loan_title">Personal Loan #1001</string>
+    <string name="business_credit_title">Business Credit #2002</string>
+    <string name="auto_finance_title">Auto Finance #3003</string>
 </resources>

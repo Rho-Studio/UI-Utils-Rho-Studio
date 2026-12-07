@@ -67,6 +67,8 @@ fun HomeScreen(
     headerViewModel: HeaderViewModel = viewModel(),
     themeManager: ThemeManager? = null,
     onProfileClick: (() -> Unit)? = null,
+    onLoanClick: ((String) -> Unit)? = null,
+    onBalanceClick: (() -> Unit)? = null,
 ) {
     val services by homeViewModel.services.collectAsState()
     val selectedTabId by homeViewModel.selectedTabId.collectAsState()
@@ -106,6 +108,8 @@ fun HomeScreen(
                 selectedTabId = selectedTabId,
                 services = services,
                 viewModel = homeViewModel,
+                onLoanClick = onLoanClick,
+                onBalanceClick = onBalanceClick,
                 modifier = Modifier.weight(1f),
             )
 

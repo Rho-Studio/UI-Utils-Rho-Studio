@@ -4,7 +4,7 @@ An Android Jetpack Compose app.
 [![Android CI/CD Rho.Studio®](https://github.com/Rho-Studio/UI-Utils-Rho-Studio/actions/workflows/android.yml/badge.svg)](https://github.com/Rho-Studio/UI-Utils-Rho-Studio/actions/workflows/android.yml)
 [![Android Release Rho.Studio®](https://github.com/Rho-Studio/UI-Utils-Rho-Studio/actions/workflows/release.yml/badge.svg)](https://github.com/Rho-Studio/UI-Utils-Rho-Studio/actions/workflows/release.yml)
 
-> _Document Version: 3.1 Last Updated: August 25, 2026_
+> _Document Version: 3.2 Last Updated: December 7, 2026_
 ## Enterprise-Grade Android Architecture with Jetpack Compose
 
 This document provides a comprehensive technical overview of the **Rho Studio UI** application. It serves as the primary architectural reference for developers, outlining the system's design, layer responsibilities, and technical standards.
@@ -27,6 +27,8 @@ The application is a **Jetpack Compose** implementation following a **Single-Act
 - **Reactive Data Layer and State Integrity**: Leverages Jetpack DataStore for atomic persistence and a Sealed State Machine for global orchestration. This creates a thread-safe, non-blocking "stream of truth" that guarantees the UI remains a perfect reflection of the underlying data.
 - **Stateless Presentation Layer**: A fully decoupled UI built with Jetpack Compose following Unidirectional Data Flow (UDF) principles. This enables the presentation layer to scale dynamically across diverse device form factors while ensuring high testability and visual consistency.
 - **Domain-Driven Design (DDD)**: Every business operation is encapsulated in a dedicated UseCase (Interactor) within a framework-independent domain layer. By strictly isolating the business rules from the Android framework, ensure testability, logic reusability, and architectural resilience against framework changes.
+- **Type-Safe Navigation**: Serializable `AppRoute` contracts in `:core:ui` are used by the app `NavHost`, including typed loan ID arguments and authenticated Balance and Loan Detail destinations.
+- **Fintech Feature UI**: The authenticated dashboard includes Loans, Balance, Transfers, and Cards modules, with dedicated Loan Detail and account balance screens. Loan and balance figures are sample UI state, not repository-backed account data.
 
 ---
 
@@ -87,6 +89,8 @@ flowchart TD
     
     AUTH[":features:auth<br/>LoginScreen, LoginViewModel"]
     HOME[":features:home<br/>HomeScreen, HomeViewModel"]
+    LOANS[":features:loans<br/>LoanDetailScreen, LoanDetailViewModel"]
+    BALANCE[":features:balance<br/>BalanceScreen, BalanceViewModel"]
     
     UI_CORE[":core:ui<br/>Theme, Common Composables"]
     DOMAIN[":core:domain<br/>Use Cases, Models, Contracts"]
@@ -94,11 +98,19 @@ flowchart TD
     
     APP --> AUTH
     APP --> HOME
+    APP --> LOANS
+    APP --> BALANCE
     
     AUTH --> UI_CORE
     AUTH --> DOMAIN
     HOME --> UI_CORE
     HOME --> DOMAIN
+    LOANS --> UI_CORE
+    LOANS --> DOMAIN
+    LOANS --> DATA
+    BALANCE --> UI_CORE
+    BALANCE --> DOMAIN
+    BALANCE --> DATA
     
     UI_CORE --> DOMAIN
     
@@ -113,7 +125,7 @@ flowchart TD
     classDef dataNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
 
     class APP appNode
-    class AUTH,HOME featureNode
+    class AUTH,HOME,LOANS,BALANCE featureNode
     class UI_CORE coreNode
     class DOMAIN domainNode
     class DATA dataNode
@@ -121,12 +133,14 @@ flowchart TD
     style APP fill:#D32F2F,stroke:#FFFFFF,color:#FFFFFF
     style AUTH fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
     style HOME fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+    style LOANS fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+    style BALANCE fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
     style UI_CORE fill:#333333,stroke:#D32F2F,color:#FFFFFF
     style DOMAIN fill:#4A4A4A,stroke:#333333,color:#FFFFFF
     style DATA fill:#D3D3D3,stroke:#D32F2F,color:#000000
 ```
 > [!Tip]
-> `:features` depend only on `:core` modules (`:core:domain`, `:core:ui`), preventing circular dependencies. Feature-specific models remain within their respective feature modules.
+> Feature modules depend on the core modules they need (`:core:domain`, `:core:ui`, and where required `:core:data`) and do not depend on one another. Feature-specific models remain within their respective feature modules.
 
 ### 2.3 Multi-Tier Dependency Injection (Dagger 2 + KSP)
 We utilize a high-performance Directed Acyclic Graph (DAG) generated at compile-time using KSP to ensure zero runtime overhead. The graph is organized into three tiers to mirror the application lifecycle:
@@ -596,7 +610,10 @@ flowchart TB
 | **DI Graph Audit** (`DaggerGraphTest`) | `:app` | Verifies all components and providers (Firebase, Analytics) are correctly satisfied | <span style="color:#4CAF50">Passed</span> |
 | **Transactional Integrity** (`SessionManagerTest`) | `:core:data` | Validates atomic state flow and DataStore synchronization | <span style="color:#4CAF50">Passed</span> |
 | **Business Logic** (`LoginUseCaseTest`, `LogoutUseCaseTest`) | `:core:domain` | 90%+ coverage of core transactions using MockK | <span style="color:#4CAF50">Passed</span> |
-| **ViewModel State** (`HomeViewModelTest`) | `:features:home` | Verifies default tab selection, tab mutations, and service module lists | <span style="color:#4CAF50">Passed</span> |
+| **ViewModel State** (`HomeViewModelTest`) | `:features:home` | Verifies default Loans tab, tab mutations, and dashboard modules | <span style="color:#4CAF50">Passed</span> |
+| **Typed Route Serialization** (`RouteSerializationTest`) | `:core:ui` | Verifies all five serializable routes, including the loan ID argument | <span style="color:#4CAF50">Passed</span> |
+| **Loan Detail State** (`LoanDetailViewModelTest`) | `:features:loans` | Verifies loan ID state updates | <span style="color:#4CAF50">Passed</span> |
+| **Balance State** (`BalanceViewModelTest`) | `:features:balance` | Verifies sample total, checking, and savings balances | <span style="color:#4CAF50">Passed</span> |
 | **Navigation Integration** (`HomeScreenIntegrationTest`) | `:features:home` | Validates state synchronization across all 4 feature module destinations | <span style="color:#4CAF50">Passed</span> |
 | **Compose UI Integration** (`TopNavigationBarIntegrationTest`) | `:app` | Instrumented UI test verifying tab clicks, visual transitions, and card container updates | <span style="color:#4CAF50">Passed</span> |
 | **CI/CD Build** | Global | Verified on GitHub Actions including `google-services.json` integration | <span style="color:#4CAF50">Passed</span> |

@@ -61,7 +61,7 @@ class HomeScreenIntegrationTest {
         assertEquals(4, services.size)
 
         // Verify default tab
-        assertEquals("inv", homeViewModel.selectedTabId.value)
+        assertEquals("loans", homeViewModel.selectedTabId.value)
 
         // Cycle through all tabs and verify state selection
         services.forEach { service ->

@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.parcelize)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.googleServices)
 }
@@ -46,6 +47,8 @@ dependencies {
     implementation(project(path = ":features:auth"))
     implementation(project(path = ":features:home"))
     implementation(project(path = ":features:profile"))
+    implementation(project(path = ":features:loans"))
+    implementation(project(path = ":features:balance"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -58,6 +61,7 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.kotlinx.serialization.json)
     
     // Dagger
     implementation(libs.dagger)

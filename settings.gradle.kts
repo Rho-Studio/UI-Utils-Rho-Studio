@@ -30,4 +30,6 @@ include(":core:ui")
 include(":features:auth")
 include(":features:home")
 include(":features:profile")
+include(":features:loans")
+include(":features:balance")
  

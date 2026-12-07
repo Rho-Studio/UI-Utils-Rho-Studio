@@ -64,19 +64,19 @@ class TopNavigationBarIntegrationTest {
         }
 
         // Verify initial tabs are displayed
-        composeTestRule.onNodeWithText("Inventory").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Sales").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Customers").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Reports").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Loans").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Balance").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Transfers").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Cards").assertIsDisplayed()
 
-        // Click Sales tab and verify state selection
-        composeTestRule.onNodeWithText("Sales").performClick()
+        // Click Balance tab and verify state selection
+        composeTestRule.onNodeWithText("Balance").performClick()
 
-        // Verify Sales module header is displayed in SelectedModuleView
-        composeTestRule.onNodeWithText("Sales").assertIsDisplayed()
+        // Verify Balance module header is displayed in SelectedModuleView
+        composeTestRule.onNodeWithText("Balance").assertIsDisplayed()
 
-        // Click Customers tab and verify selection
-        composeTestRule.onNodeWithText("Customers").performClick()
-        composeTestRule.onNodeWithText("Customers").assertIsDisplayed()
+        // Click Transfers tab and verify selection
+        composeTestRule.onNodeWithText("Transfers").performClick()
+        composeTestRule.onNodeWithText("Transfers").assertIsDisplayed()
     }
 }

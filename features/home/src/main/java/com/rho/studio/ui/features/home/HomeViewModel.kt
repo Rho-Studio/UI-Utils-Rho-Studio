@@ -40,10 +40,10 @@ class HomeViewModel @Inject constructor(
     // Parametrized services for the Home experience
     private val _services = MutableStateFlow<List<ServiceModule>>(
         listOf(
-            ServiceModule("inv", R.string.module_inventory, R.color.rho_red),
-            ServiceModule("sales", R.string.module_sales, R.color.rho_strong_gray),
-            ServiceModule("cust", R.string.module_customers, R.color.rho_strong_gray),
-            ServiceModule("rep", R.string.module_reports, R.color.rho_red)
+            ServiceModule("loans", R.string.module_loans, R.color.rho_red),
+            ServiceModule("balance", R.string.module_balance, R.color.rho_strong_gray),
+            ServiceModule("transfers", R.string.module_transfers, R.color.rho_strong_gray),
+            ServiceModule("cards", R.string.module_cards, R.color.rho_red)
         )
     )
     val services: StateFlow<List<ServiceModule>> = _services.asStateFlow()
@@ -51,7 +51,7 @@ class HomeViewModel @Inject constructor(
     private val _navigateToService = MutableStateFlow<String?>(null)
     val navigateToService: StateFlow<String?> = _navigateToService.asStateFlow()
 
-    private val _selectedTabId = MutableStateFlow("inv")
+    private val _selectedTabId = MutableStateFlow("loans")
     val selectedTabId: StateFlow<String> = _selectedTabId.asStateFlow()
 
     fun selectTab(tabId: String) {
