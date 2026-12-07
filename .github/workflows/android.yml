@@ -3,7 +3,7 @@ name: Android Debug CI/CD Rho.Studio®
 on:
   workflow_dispatch: 
   push:
-    branches: [ "50-user-profile-screen-ui" ]
+    branches: [ "56-type-safe-routing-kotlinx-serialization" ]
   pull_request:
     branches: [ "dev" , "pre-release" ]
 
