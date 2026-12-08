@@ -26,6 +26,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -59,7 +60,7 @@ class DaggerGraphTest {
     }
 
     @Test
-    fun `verify UserComponent lifecycle`() {
+    fun `verify UserComponent lifecycle and memory binary purge on destroy`() {
         val mockContext = mockk<Context>(relaxed = true)
         ComponentManager.init(mockContext)
         
@@ -68,6 +69,6 @@ class DaggerGraphTest {
         assertNotNull(userComponent.viewModelFactory())
         
         ComponentManager.destroyUserComponent()
-        // Note: ComponentManager.getUserComponent() would return null now
+        assertNull(ComponentManager.getUserComponent())
     }
 }
