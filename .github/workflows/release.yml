@@ -3,7 +3,7 @@ name: Android Release Rho.Studio®
 on:
   workflow_dispatch:
   push:
-    branches: [ "pre-release-v103" ]
+    branches: [ "pre-release-v104" ]
   pull_request:
     branches: [ "main" ]
 
