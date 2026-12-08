@@ -1,90 +1,461 @@
-# Architectural Specification: Rho Studio UI (v2.1)
+<!--
+ * ██████╗ ██╗  ██╗ ██████╗     ███████╗████████╗██╗   ██╗██████╗ ██╗ ██████╗
+ * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
+ * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
+ * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
+ * ██║  ██║██║  ██║╚██████╔╝    ███████╗   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
+ * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
+ *
+ * ============================================================================
+ * File:         architecture.md
+ * Author:       Rho Studio Engineering
+ * Date:         2026-12-08
+ * Document Ver: v2.3 (Enterprise Fintech Specification)
+ * ============================================================================
+-->
 
-## 1. High-Level Vision
-Rho Studio UI is an enterprise-grade fintech template engineered for high transactional integrity, strict session isolation, and extreme scalability. It adheres to **Domain-Driven Design (DDD)** and **Clean Architecture** principles and utilizes a **Multi-Module Multi-Tier DI** strategy to enforce domain integrity and platform independence.
+# Architectural Specification: Rho Studio UI (v2.3)
 
----
+## 1. High-Level Vision & Core Features
 
-## 2. Dependency Injection Strategy (Pure Dagger + KSP)
-To achieve maximum control over object lifecycles and module boundaries, we utilize **Pure Dagger** with **Component Dependencies**. This avoids the "magic" of Hilt and ensures that feature modules only see exactly what the infrastructure layer explicitly exposes.
+Rho Studio UI is an enterprise-grade fintech application template engineered for high transactional integrity, strict session isolation, and extreme scalability. It adheres to **Domain-Driven Design (DDD)** and **Clean Architecture** principles, utilizing a **Multi-Module Multi-Tier DI** strategy to enforce domain integrity and platform independence.
 
-### 2.1 Multi-Tier Component Hierarchy
-We implement a three-tier dependency graph to ensure binary-level session isolation:
-
-1.  **`CoreComponent (@Singleton)`**: Root of the infrastructure. Lives in `:core:data`. Provides global services like `AuthRepository`, `SessionManager`, and `Context`.
-2.  **`AppComponent (@AppScope)`**: Application orchestrator. Lives in `:app`. Manages global navigation and pre-authentication logic. Depends on `CoreComponent`.
-3.  **`UserComponent (@UserScope)`**: Session-specific graph. Created upon successful login; destroyed upon logout. Provides authenticated ViewModels, including Home, Profile, Loan Detail, and Balance. Depends on `CoreComponent`.
-
-### 2.2 ViewModel Multibinding
-We utilize Dagger **Multibindings** (`@IntoMap`) and a centralized `DaggerViewModelFactory`. This allows the UI layer to request ViewModels via constructor injection without knowing the complex graph of UseCases and Repositories behind them.
-
----
-
-## 3. Data Layer: Reactive SSOT & Secure Persistence
-The Data Layer serves as the Single Source of Truth (SSOT), coordinating remote verified states with local persistence.
-
-### 3.1 Architectural Repository Split (Dependency Inversion)
-- **Domain Layer (`:core:domain`)**: Defines the contracts (`SessionRepository`, `AuthRepository`). This module is pure Kotlin/JVM and contains zero Android dependencies.
-- **Data Layer (`:core:data`)**: Implements the contracts.
-    - **`SessionRepositoryImpl`**: Utilizes **Jetpack DataStore (Preferences)** for thread-safe, reactive persistence.
-    - **`AuthRepositoryImpl`**: Transitioned from development mocks to a production-ready **Firebase Authentication** remote source.
-
-### 3.2 Atomic Session Orchestration
-`SessionManager` manages the `SessionState` sealed class (`Checking`, `Authenticated`, `Guest`). This ensures that the application cannot enter illegal UI states and that all components reactively synchronize to the persisted user session.
+### Core Architectural Pillars
+- **Authentication & Session Orchestration**: Production authentication flow powered by Firebase Auth and Jetpack DataStore. Features an automated state machine (`SessionState`) driving one-time reactive navigation transitions.
+- **Binary Session Isolation**: Multi-tier Dagger hierarchy isolating user-sensitive data in a dedicated `@UserScope` `UserComponent`. On logout, `ComponentManager.destroyUserComponent()` unreferences the component, binary-purging user PII from heap memory.
+- **Reactive Data Layer & SSOT**: `SessionManager` acts as the thread-safe Single Source of Truth (SSOT), exposing non-blocking `StateFlow` streams that guarantee the UI remains a perfect reflection of underlying data.
+- **Type-Safe Compose Navigation**: Replaced legacy string route names with compiler-checked, type-safe `@Serializable AppRoute` contracts using **Navigation Compose** and the **Navigation Kotlin DSL**.
+- **Fintech Feature Experience**: Modularized dashboard containing independent feature modules (`:features:loans`, `:features:balance`, `:features:auth`, `:features:home`, `:features:profile`).
 
 ---
 
-## 4. Domain Layer: Interactor Pattern (Use Cases)
-The app's business logic is strictly encapsulated within the Domain layer using the **Interactor Pattern**. This ensures that the application's "brain" is decoupled from both the UI and the Data frameworks.
+## 2. Layered Structure & Multi-Module Topology
 
-### 4.1 BaseUseCase Standardization
-All business operations inherit from `BaseUseCase<P, R>`. This architectural anchor provides:
-- **Automatic Multi-threading**: Offloads logic to `Dispatchers.IO` by default, ensuring the Main thread is never blocked by business calculations or data processing.
-- **Atomic Execution**: Each interactor represents a single, self-contained business transaction.
-- **Unified Result Wrapper**: Returns a `Result<R>` sealed class, forcing callers to handle both success and error states explicitly.
+The system strictly follows Clean Architecture across three primary layers: **Presentation (UI)**, **Domain (Business Rules)**, and **Data (Infrastructure)**.
 
-### 4.2 Functional Invocation (Invoke Operator)
-By utilizing the Kotlin `invoke` operator, Interactors are treated as functional commands. This improves readability in ViewModels:
-```kotlin
-// In ViewModel
-val result = loginUseCase(credentials) // Functional call
+```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#D32F2F',
+    'lineColor': '#D32F2F',
+    'edgeLabelBackground': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'mainBkg': '#D32F2F',
+    'nodeBorder': '#D32F2F',
+    'clusterBkg': '#1E1E1E',
+    'clusterBorder': '#D32F2F',
+    'defaultLinkColor': '#D32F2F'
+  }
+}}%%
+flowchart TD
+    subgraph UI["Presentation Layer (UI)"]
+        UI_Screens["Jetpack Compose Screens"]
+        VM["ViewModels"]
+        Nav["Navigation / NavHost"]
+    end
+
+    subgraph Domain["Domain Layer (Business Rules)"]
+        UC["Use Cases / Interactors"]
+        Entities["Domain Entities"]
+        Int["Repository Contracts"]
+    end
+
+    subgraph Data["Data Layer (Infrastructure)"]
+        Repo["Repository Implementations"]
+        SM["SessionManager / SSOT"]
+        Local["DataStore / Local Sources"]
+        Remote["Firebase Auth / Remote Sources"]
+    end
+
+    UI_Screens --> VM
+    VM --> UC
+    UC --> Entities
+    UC --> Int
+    Repo -.->|"implements"| Int
+    Repo --> SM
+    Repo --> Local
+    Repo --> Remote
+
+    linkStyle default stroke:#D32F2F,stroke-width:2px
+
+    classDef rhoNode fill:#D32F2F,stroke:#FFFFFF,color:#FFFFFF,stroke-width:1.5px
+    classDef darkNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
+    classDef featureNode fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+
+    class UI_Screens,VM,Nav featureNode
+    class UC,Entities,Int darkNode
+    class Repo,SM,Local,Remote rhoNode
+
+    style UI fill:#1E1E1E,stroke:#D32F2F,color:#FFFFFF
+    style Domain fill:#2A2A2A,stroke:#D32F2F,color:#FFFFFF
+    style Data fill:#1E1E1E,stroke:#D32F2F,color:#FFFFFF
 ```
-The UI is a pure **Jetpack Compose** implementation following **Single-Activity Architecture**.
 
-### 4.1 Reactive ViewModel Provisioning
-To eliminate initialization race conditions common in `lateinit` patterns, `MainActivity` utilizes the Compose-native `viewModel(factory = ...)` pattern. ViewModels are provided by the `AppComponent` for public flows and dynamically switched to the `UserComponent` for authenticated flows.
+### 2.1 Multi-Module Graph Topology
 
-### 4.2 Secure Session Isolation
-The `ComponentManager` provides an atomic mechanism for session teardown. When a user logs out:
-1.  `UserComponent` is set to `null`.
-2.  The entire authenticated dependency graph is marked for garbage collection.
-3.  The `NavHost` reactively routes the user to the Login screen, ensuring no PII (Personally Identifiable Information) remains in memory.
+The codebase is partitioned into decoupled Gradle subprojects to optimize build parallelization and enforce strict encapsulation:
 
-### 4.3 Type-Safe Navigation & Feature Modules
-- The route contracts are declared in `:core:ui` as serializable `AppRoute` destinations. `MainActivity` uses typed `composable<T>`, `navigate(route)`, and `popUpTo<T>` calls rather than string route names.
-- `LoanDetailRoute` carries a `loanId` argument; `BalanceRoute` opens the account breakdown screen.
-- `:features:loans` and `:features:balance` provide their screens and ViewModels, registered through `LoansModule` and `BalanceModule` in the authenticated `UserComponent`.
-- Current loan and balance content is sample UI/ViewModel state; repository-backed financial data is a future integration.
+```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#D32F2F',
+    'lineColor': '#D32F2F',
+    'edgeLabelBackground': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'mainBkg': '#D32F2F',
+    'nodeBorder': '#D32F2F',
+    'clusterBkg': '#1E1E1E',
+    'clusterBorder': '#D32F2F',
+    'defaultLinkColor': '#D32F2F'
+  }
+}}%%
+flowchart TD
+    APP[":app<br/>MainActivity, NavHost, ComponentManager"]
+
+    AUTH[":features:auth<br/>LoginScreen, LoginViewModel"]
+    HOME[":features:home<br/>HomeScreen, HomeViewModel"]
+    LOANS[":features:loans<br/>LoanDetailScreen, LoanDetailViewModel"]
+    BAL[":features:balance<br/>BalanceScreen, BalanceViewModel"]
+    PROF[":features:profile<br/>ProfileScreen, ProfileViewModel"]
+
+    UI_CORE[":core:ui<br/>Design System, AppRoute Contracts, TopNavBar"]
+    DOMAIN[":core:domain<br/>BaseUseCase, Domain Entities, Contracts"]
+    DATA[":core:data<br/>Repositories, SessionManager, DataStore"]
+
+    APP --> AUTH
+    APP --> HOME
+    APP --> LOANS
+    APP --> BAL
+    APP --> PROF
+
+    AUTH --> UI_CORE
+    AUTH --> DOMAIN
+    HOME --> UI_CORE
+    HOME --> DOMAIN
+    LOANS --> UI_CORE
+    LOANS --> DOMAIN
+    LOANS --> DATA
+    BAL --> UI_CORE
+    BAL --> DOMAIN
+    BAL --> DATA
+    PROF --> UI_CORE
+    PROF --> DOMAIN
+
+    UI_CORE --> DOMAIN
+    DATA --> DOMAIN
+
+    linkStyle default stroke:#D32F2F,stroke-width:2px
+
+    classDef rhoNode fill:#D32F2F,stroke:#FFFFFF,color:#FFFFFF,stroke-width:1.5px
+    classDef darkNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
+    classDef featureNode fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+
+    class APP rhoNode
+    class AUTH,HOME,LOANS,BAL,PROF featureNode
+    class UI_CORE,DOMAIN,DATA darkNode
+
+    style APP fill:#D32F2F,stroke:#FFFFFF,color:#FFFFFF
+    style AUTH fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+    style HOME fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+    style LOANS fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+    style BAL fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+    style PROF fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+    style UI_CORE fill:#333333,stroke:#D32F2F,color:#FFFFFF
+    style DOMAIN fill:#4A4A4A,stroke:#333333,color:#FFFFFF
+    style DATA fill:#333333,stroke:#D32F2F,color:#FFFFFF
+```
 
 ---
 
-## 5. Evaluation of Improvements
+## 3. Dependency Injection Strategy (Pure Dagger 2 + KSP)
 
-| Metric | Previous State (Manual/Mock) | Current State (Dagger/Production) | Fintech Impact |
-| :--- | :--- | :--- | :--- |
-| **Security** | Shared Singletons (Manual) | Scoped Isolation (`@UserScope`) | Binary-level data purging between users. |
-| **Integrity** | Mutable Entities | Immutable Value Objects & Sealed States | Prevents illegal state transitions in wizards. |
-| **Scalability** | Monolithic `:app` logic | Multi-module Feature Isolation | Faster builds; strict dependency boundaries. |
-| **Testability** | Service Locators | Constructor Injection | 90%+ Domain coverage with mocks/fakes. |
-| **Performance** | Lateinit/Race Conditions | Reactive `viewModel()` Provisioning | Fluid startup; zero initialization crashes. |
-| **Infrastructure** | Kapt (Legacy) | **KSP** (Modern) | Optimized build-time code generation. |
+Rho Studio UI utilizes **Pure Dagger 2** with **Component Dependencies** to maintain explicit control over object lifecycles without reflection or runtime overhead.
+
+```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#D32F2F',
+    'lineColor': '#D32F2F',
+    'edgeLabelBackground': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'mainBkg': '#D32F2F',
+    'nodeBorder': '#D32F2F',
+    'clusterBkg': '#1E1E1E',
+    'clusterBorder': '#D32F2F',
+    'defaultLinkColor': '#D32F2F'
+  }
+}}%%
+flowchart TB
+    subgraph CoreGroup["CoreComponent (@Singleton)"]
+        CTX["Context (Application)"]
+        DS["DataStore"]
+        SM["SessionManager"]
+        FA["FirebaseAuth"]
+        FAN["FirebaseAnalytics"]
+    end
+
+    subgraph AppGroup["AppComponent (@AppScope)"]
+        AM["AuthModule"]
+        LoginVM["LoginViewModel"]
+    end
+
+    subgraph UserGroup["UserComponent (@UserScope)"]
+        HM["HomeModule"]
+        PM["ProfileModule"]
+        LM["LoansModule"]
+        BM["BalanceModule"]
+        HomeVM["HomeViewModel"]
+        ProfileVM["ProfileViewModel"]
+        LoanVM["LoanDetailViewModel"]
+        BalanceVM["BalanceViewModel"]
+    end
+
+    CoreGroup -->|"Component Dependency"| AppGroup
+    CoreGroup -->|"Component Dependency"| UserGroup
+
+    AM -->|"Binds"| LoginVM
+    HM -->|"Binds"| HomeVM
+    PM -->|"Binds"| ProfileVM
+    LM -->|"Binds"| LoanVM
+    BM -->|"Binds"| BalanceVM
+
+    linkStyle default stroke:#D32F2F,stroke-width:2px
+
+    classDef rhoNode fill:#D32F2F,stroke:#FFFFFF,color:#FFFFFF,stroke-width:1.5px
+    classDef darkNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
+    classDef featureNode fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+
+    class CTX,DS,SM,FA,FAN rhoNode
+    class AM,LoginVM darkNode
+    class HM,PM,LM,BM,HomeVM,ProfileVM,LoanVM,BalanceVM featureNode
+
+    style CoreGroup fill:#1E1E1E,stroke:#D32F2F,color:#FFFFFF
+    style AppGroup fill:#2A2A2A,stroke:#D32F2F,color:#FFFFFF
+    style UserGroup fill:#1E1E1E,stroke:#D32F2F,color:#FFFFFF
+```
+
+### 3.1 Multi-Tier Component Hierarchy
+1. **`CoreComponent (@Singleton)`**: Infrastructure foundation in `:core:data`. Exposes global services (`AuthRepository`, `SessionManager`, `Context`).
+2. **`AppComponent (@AppScope)`**: Pre-authentication graph in `:app`. Manages pre-login dependencies (`LoginViewModel`). Depends on `CoreComponent`.
+3. **`UserComponent (@UserScope)`**: Session-bound graph in `:app`. Created upon login and unreferenced on logout (`ComponentManager.destroyUserComponent()`). Orchestrates post-login ViewModels (`HomeViewModel`, `ProfileViewModel`, `LoanDetailViewModel`, `BalanceViewModel`).
+
+### 3.2 ViewModel Multibinding Strategy (`DaggerViewModelFactory`)
+Each feature module (`AuthModule`, `HomeModule`, `ProfileModule`, `LoansModule`, `BalanceModule`) contributes its ViewModels via `@Binds @IntoMap @ViewModelKey(TargetViewModel::class)`. A single `DaggerViewModelFactory` resolves instances dynamically via constructor injection.
 
 ---
 
-## 6. Verification Suite
-The architecture is guarded by a terminal verification suite:
-- **`DaggerGraphTest`**: Build-time audit of the entire dependency graph.
-- **`SessionManagerTest`**: Validation of atomic state transitions.
-- **`LoginUseCaseTest`**: 100% verification of business transaction logic.
+## 4. Type-Safe Navigation Compose & Kotlin DSL
 
-**[Rho.Studio®](https://rho.studio/) - Engineering Department** -CONTACT: [alexis.tercero@rho.studio](mailto:alexis.tercero@rho.studio)
+Rho Studio UI combines **Navigation Compose** (`androidx.navigation:navigation-compose:2.9.8`) with the **Navigation Kotlin DSL** and **Kotlinx Serialization**.
+
+### 4.1 Route Contract Definitions (`AppRoute`)
+Route contracts are declared in `:core:ui` as `@Serializable` Kotlin sealed interface destinations:
+
+```kotlin
+@Serializable
+sealed interface AppRoute {
+    @Serializable data object LoginRoute : AppRoute
+    @Serializable data object HomeRoute : AppRoute
+    @Serializable data object ProfileRoute : AppRoute
+    @Serializable data class LoanDetailRoute(val loanId: String) : AppRoute
+    @Serializable data object BalanceRoute : AppRoute
+}
+```
+
+### 4.2 Decoupled Host Delegation (`MainActivity.kt`)
+`MainActivity` manages the single `NavHost` and delegates navigation through explicit composable lambda callbacks (`onProfileClick`, `onLoanClick`, `onBalanceClick`, `onBackClick`, `onLogoutClick`), keeping screens stateless and previewable.
+
+---
+
+## 5. Data Layer: Session State Machine & Security Isolation
+
+### 5.1 Session State Machine
+`SessionManager` governs global session lifecycle states:
+
+```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#D32F2F',
+    'lineColor': '#D32F2F',
+    'edgeLabelBackground': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'mainBkg': '#D32F2F',
+    'nodeBorder': '#D32F2F',
+    'clusterBkg': '#1E1E1E',
+    'clusterBorder': '#D32F2F',
+    'defaultLinkColor': '#D32F2F'
+  }
+}}%%
+flowchart LR
+    INIT["Uninitialized"] -->|"initializeSession()"| CHECK["Checking"]
+    CHECK -->|"Valid token found"| AUTH["Authenticated"]
+    CHECK -->|"No token / expired"| GUEST["Guest"]
+    AUTH -->|"logout()"| GUEST
+    GUEST -->|"login()"| AUTH
+
+    linkStyle default stroke:#D32F2F,stroke-width:2px
+
+    classDef stateNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
+    class INIT,CHECK,AUTH,GUEST stateNode
+```
+
+### 5.2 Session Isolation & Binary PII Purge
+When a user logs out, the application executes a binary-level memory purge sequence:
+
+```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#FFFFFF',
+    'lineColor': '#D32F2F',
+    'secondaryColor': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'actorBkg': '#D32F2F',
+    'actorBorder': '#FFFFFF',
+    'actorTextColor': '#FFFFFF',
+    'actorLineColor': '#D32F2F',
+    'signalColor': '#D32F2F',
+    'signalTextColor': '#FFFFFF',
+    'labelBoxBkgColor': '#333333',
+    'labelBoxBorderColor': '#D32F2F',
+    'labelTextColor': '#FFFFFF',
+    'loopTextColor': '#FFFFFF',
+    'noteBorderColor': '#D32F2F',
+    'noteBkgColor': '#4A4A4A',
+    'noteTextColor': '#FFFFFF',
+    'sequenceNumberColor': '#FFFFFF'
+  }
+}}%%
+sequenceDiagram
+    autonumber
+    participant UI as MainActivity
+    participant SM as SessionManager
+    participant CM as ComponentManager
+    participant UC as UserComponent
+
+    Note over UI,UC: User initiates Logout action
+    UI->>SM: clearSession()
+    SM-->>UI: SessionState.Guest
+    UI->>CM: destroyUserComponent()
+    Note over CM: @UserScope UserComponent instance set to null
+    Note over UC: @UserScope ViewModels & PII memory binary-purged
+    UI->>UI: navigate(LoginRoute) { popUpTo<HomeRoute> { inclusive = true } }
+```
+
+### 5.3 Telemetry & Analytics Integration
+Production data layer integrates `AnalyticsRemoteDataSource` to forward authentication and navigation events to `FirebaseAnalytics`:
+
+```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#D32F2F',
+    'lineColor': '#D32F2F',
+    'edgeLabelBackground': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'mainBkg': '#D32F2F',
+    'nodeBorder': '#D32F2F',
+    'clusterBkg': '#1E1E1E',
+    'clusterBorder': '#D32F2F',
+    'defaultLinkColor': '#D32F2F'
+  }
+}}%%
+flowchart LR
+    USER["User Action"] --> AUTH["Auth Success"]
+    AUTH --> ANALYTICS["AnalyticsRemoteDataSource"]
+    ANALYTICS --> FIREBASE["FirebaseAnalytics.logEvent()"]
+    FIREBASE --> DEBUG["Firebase DebugView / Console"]
+
+    linkStyle default stroke:#D32F2F,stroke-width:2px
+
+    classDef telemetryNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
+    class USER,AUTH,ANALYTICS,FIREBASE,DEBUG telemetryNode
+```
+
+---
+
+## 6. Domain Layer: Interactor Pattern (`BaseUseCase`)
+
+All business transactions inherit from `BaseUseCase<P, R>`:
+- **Thread Safety**: Automatically executes logic on `Dispatchers.IO`.
+- **Atomic Execution**: Single Responsibility Interactors (`LoginUseCase`, `LogoutUseCase`).
+- **Result Handling**: Returns Kotlin `Result<R>` to force explicit success and failure handling in ViewModels.
+
+---
+
+## 7. Token Management & Security Roadmap
+
+To support upcoming fintech transactional APIs, token lifecycles adhere to strict security stages:
+
+```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#D32F2F',
+    'lineColor': '#D32F2F',
+    'edgeLabelBackground': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'mainBkg': '#D32F2F',
+    'nodeBorder': '#D32F2F',
+    'clusterBkg': '#1E1E1E',
+    'clusterBorder': '#D32F2F',
+    'defaultLinkColor': '#D32F2F'
+  }
+}}%%
+flowchart TD
+    A["1. Acquisition<br/>LoginUseCase -> AuthRepository.login"] --> B["2. Persistence<br/>Encrypted DataStore (AES-256)"]
+    B --> C["3. Validation<br/>ValidateTokenUseCase"]
+    C -->|"Valid Token"| D["Execute Financial Transaction"]
+    C -->|"Expired Token"| E["4. Refresh<br/>RefreshTokenUseCase"]
+    E --> B
+    C -->|"Invalid / Revoked"| F["5. Invalidation<br/>LogoutUseCase & Memory Purge"]
+
+    linkStyle default stroke:#D32F2F,stroke-width:2px
+
+    classDef rhoNode fill:#D32F2F,stroke:#FFFFFF,color:#FFFFFF,stroke-width:1.5px
+    classDef darkNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
+
+    class A,F rhoNode
+    class B,C,D,E darkNode
+```
+
+---
+
+## 8. Verification Suite & Quality Assurance
+
+Rho Studio UI enforces an automated verification suite guarding architecture, navigation, and DI integrity:
+
+| Test Suite / Audit Task | Target Module | Verification Objective | Status |
+| :--- | :--- | :--- | :---: |
+| **`DaggerGraphTest`** | `:app` | Audits `@AppScope` & `@UserScope` Dagger graph resolution and memory teardown | **Passed** |
+| **`SessionManagerTest`** | `:core:data` | Validates atomic `SessionState` machine transitions | **Passed** |
+| **`LoginUseCaseTest`** | `:core:domain` | Verifies interactor credentials validation and result wrappers | **Passed** |
+| **`RouteSerializationTest`** | `:core:ui` | Verifies JSON serialization/deserialization for all 5 `AppRoute` contracts | **Passed** |
+| **`HomeViewModelTest`** | `:features:home` | Verifies Fintech tab selection (`loans`, `balance`, `transfers`, `cards`) | **Passed** |
+| **`LoanDetailViewModelTest`** | `:features:loans` | Verifies `loanId` state propagation | **Passed** |
+| **`BalanceViewModelTest`** | `:features:balance` | Verifies account liquidity breakdown state flows | **Passed** |
+| **`HomeScreenIntegrationTest`** | `:features:home` | Validates multi-module state flow synchronization | **Passed** |
+| **`TopNavigationBarIntegrationTest`**| `:app` | Instrumented UI test for frosted glass capsule tab rendering | **Passed** |
+| **CI/CD Build Pipeline** | Global | Verified GitHub Actions workflow build (`:app:assembleDebug`) | **Passed** |
+
+---
+
+**[Rho.Studio®](https://rho.studio/) Engineering Department** — Contact [alexis.tercero@rho.studio](mailto:alexis.tercero@rho.studio)

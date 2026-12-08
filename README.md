@@ -1,15 +1,32 @@
+<!--
+ * ██████╗ ██╗  ██╗ ██████╗     ███████╗████████╗██╗   ██╗██████╗ ██╗ ██████╗
+ * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
+ * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
+ * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
+ * ██║  ██║██║  ██║╚██████╔╝    ███████╗   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
+ * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
+ *
+ * ============================================================================
+ * File:         README.md
+ * Author:       Rho Studio Engineering
+ * Date:         2026-12-08
+ * Document Ver: v3.4 (Rho Studio Theme Audit Edition)
+ * ============================================================================
+-->
+
 # Technical Report: Rho Studio UI
 An Android Jetpack Compose app.
 
 [![Android CI/CD Rho.Studio®](https://github.com/Rho-Studio/UI-Utils-Rho-Studio/actions/workflows/android.yml/badge.svg)](https://github.com/Rho-Studio/UI-Utils-Rho-Studio/actions/workflows/android.yml)
 [![Android Release Rho.Studio®](https://github.com/Rho-Studio/UI-Utils-Rho-Studio/actions/workflows/release.yml/badge.svg)](https://github.com/Rho-Studio/UI-Utils-Rho-Studio/actions/workflows/release.yml)
 
-> _Document Version: 3.2 Last Updated: December 7, 2026_
+> _Document Version: 3.4 Last Updated: December 8, 2026_
+
 ## Enterprise-Grade Android Architecture with Jetpack Compose
 
 This document provides a comprehensive technical overview of the **Rho Studio UI** application. It serves as the primary architectural reference for developers, outlining the system's design, layer responsibilities, and technical standards.
 
-<img width="320" height="693" alt="App Screenshot" src="https://github.com/user-attachments/assets/1a9febc6-edde-42ce-9239-3b20b8b50665" />
+<img width="320" height="693" alt="App Screenshot" src="20261208_RhoStudio_UI.gif" />
 
 ---
 
@@ -36,7 +53,7 @@ The application is a **Jetpack Compose** implementation following a **Single-Act
 The application follows a **Single-Activity Architecture** and is structured according to **Clean Architecture** principles. It utilizes a **Feature-Layered Modularization** strategy to ensure scalability and maintainability.
 
 ### 2.1 Layered Structure
-The system follows the three layers Google's recommendations:
+The system follows Google's recommended three-layer architecture:
 
 ```mermaid
 graph TD
@@ -83,12 +100,30 @@ graph TD
 
 ### 2.2 Multi-Module Topology
 The project is split into granular Gradle modules to improve build parallelization and enforce boundaries.
+
 ```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#D32F2F',
+    'lineColor': '#D32F2F',
+    'edgeLabelBackground': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'mainBkg': '#D32F2F',
+    'nodeBorder': '#D32F2F',
+    'clusterBkg': '#1E1E1E',
+    'clusterBorder': '#D32F2F',
+    'defaultLinkColor': '#D32F2F'
+  }
+}}%%
 flowchart TD
     APP[":app<br/>MainActivity, NavHost"]
     
     AUTH[":features:auth<br/>LoginScreen, LoginViewModel"]
     HOME[":features:home<br/>HomeScreen, HomeViewModel"]
+    PROF[":features:profile<br/>ProfileScreen, ProfileViewModel"]
     LOANS[":features:loans<br/>LoanDetailScreen, LoanDetailViewModel"]
     BALANCE[":features:balance<br/>BalanceScreen, BalanceViewModel"]
     
@@ -98,6 +133,7 @@ flowchart TD
     
     APP --> AUTH
     APP --> HOME
+    APP --> PROF
     APP --> LOANS
     APP --> BALANCE
     
@@ -105,6 +141,8 @@ flowchart TD
     AUTH --> DOMAIN
     HOME --> UI_CORE
     HOME --> DOMAIN
+    PROF --> UI_CORE
+    PROF --> DOMAIN
     LOANS --> UI_CORE
     LOANS --> DOMAIN
     LOANS --> DATA
@@ -125,7 +163,7 @@ flowchart TD
     classDef dataNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
 
     class APP appNode
-    class AUTH,HOME,LOANS,BALANCE featureNode
+    class AUTH,HOME,PROF,LOANS,BALANCE featureNode
     class UI_CORE coreNode
     class DOMAIN domainNode
     class DATA dataNode
@@ -133,12 +171,14 @@ flowchart TD
     style APP fill:#D32F2F,stroke:#FFFFFF,color:#FFFFFF
     style AUTH fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
     style HOME fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+    style PROF fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
     style LOANS fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
     style BALANCE fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
     style UI_CORE fill:#333333,stroke:#D32F2F,color:#FFFFFF
     style DOMAIN fill:#4A4A4A,stroke:#333333,color:#FFFFFF
     style DATA fill:#D3D3D3,stroke:#D32F2F,color:#000000
 ```
+
 > [!Tip]
 > Feature modules depend on the core modules they need (`:core:domain`, `:core:ui`, and where required `:core:data`) and do not depend on one another. Feature-specific models remain within their respective feature modules.
 
@@ -181,8 +221,14 @@ flowchart TB
     subgraph User["UserComponent (@UserScope)"]
         direction TB
         HM["HomeModule"]
+        PM["ProfileModule"]
+        LM["LoansModule"]
+        BM["BalanceModule"]
         UM2["UIModule (Reused)"]
         HomeVM["HomeViewModel"]
+        ProfileVM["ProfileViewModel"]
+        LoanVM["LoanDetailViewModel"]
+        BalanceVM["BalanceViewModel"]
         HeaderVM["HeaderViewModel"]
     end
     
@@ -193,6 +239,9 @@ flowchart TB
     AM -->|"Contains"| UM
     
     HM -->|"Contains"| HomeVM
+    PM -->|"Contains"| ProfileVM
+    LM -->|"Contains"| LoanVM
+    BM -->|"Contains"| BalanceVM
     HM -->|"Contains"| HeaderVM
     HM -->|"Contains"| UM2
 
@@ -203,8 +252,8 @@ flowchart TB
     classDef userNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
 
     class CTX,DS,SM,FA,FAN coreNode
-    class AM,UM,LoginVM,HeaderVM appNode
-    class HM,UM2,HomeVM,HeaderVM2 userNode
+    class AM,UM,LoginVM appNode
+    class HM,PM,LM,BM,UM2,HomeVM,ProfileVM,LoanVM,BalanceVM,HeaderVM userNode
 
     style Core fill:#333333,stroke:#D32F2F,color:#FFFFFF
     style App fill:#4A4A4A,stroke:#333333,color:#FFFFFF
@@ -212,22 +261,19 @@ flowchart TB
 ```
 
 **Core Tier** (`CoreComponent`):
-
 - **Scope**: `@Singleton`.
 - **Responsibility**: Infrastructure foundation (Firebase, DataStore, Threading).
 - **Hierarchy**: The foundation; does not depend on other components.
 
 **App Tier** (`AppComponent`):
-
-- **Scope**: @AppScope.
+- **Scope**: `@AppScope`.
 - **Responsibility**: Public lifecycle (Authentication feature, Shared UI).
 - **Hierarchy**: Depends on CoreComponent. Orchestrates AuthModule (Pre-Login ViewModels) and UIModule (Shared ViewModels).
 
 **User Tier** (`UserComponent`):
-
 - **Scope**: `@UserScope`.
-- **Responsibility**: Authenticated session (Home feature, Profile).
-- **Hierarchy**: Depends on CoreComponent. Orchestrates `HomeModule` (Post-Login ViewModels) and `UIModule`.
+- **Responsibility**: Authenticated session (Home feature, Profile, Loans, Balance).
+- **Hierarchy**: Depends on CoreComponent. Orchestrates `HomeModule`, `ProfileModule`, `LoansModule`, `BalanceModule`, and `UIModule`.
 - **Isolation**: Created dynamically upon login and binary-purged from memory upon logout to ensure session security.
 
 ### 2.4 ViewModel Multibinding Strategy
@@ -271,15 +317,14 @@ flowchart TB
 ```
 
 #### Key Principles:
-
-- **Registry**: Feature modules contribute ViewModels via a custom @ViewModelKey.
-- **Factory**: A single DaggerViewModelFactory resolves instances on-demand, adhering to the Open/Closed Principle.
+- **Registry**: Feature modules contribute ViewModels via a custom `@ViewModelKey`.
+- **Factory**: A single `DaggerViewModelFactory` resolves instances on-demand, adhering to the Open/Closed Principle.
 - **Isolation**: Each component builds unique internal Maps, ensuring strict data and logic isolation based on user state.
 
 | Component | Modules Included | Resulting Internal Map |
 | :--- | :--- | :--- |
 | **AppComponent** | `AuthModule`, `UIModule` | `{LoginViewModel, HeaderViewModel}` |
-| **UserComponent** | `HomeModule`, `UIModule` | `{HomeViewModel, HeaderViewModel}` |
+| **UserComponent** | `HomeModule`, `ProfileModule`, `LoansModule`, `BalanceModule`, `UIModule` | `{HomeViewModel, HeaderViewModel, ProfileViewModel, LoanDetailViewModel, BalanceViewModel}` |
 
 ---
 
@@ -293,9 +338,10 @@ flowchart TB
 - **Side-Effect Orchestration**: `MainActivity` uses `LaunchedEffect` keyed to authentication state, transforming state changes into one-time navigation events.
 - **Key Components**:
     - `MainActivity.kt`: The entry point and navigation orchestrator.
-    - `LoginViewModel.kt` & `HomeViewModel.kt`: Feature-specific state holders.
+    - `LoginViewModel.kt`, `HomeViewModel.kt`, `ProfileViewModel.kt`, `LoanDetailViewModel.kt`, `BalanceViewModel.kt`: Feature-specific state holders.
     - `BaseViewModel.kt`: Provides shared logic for loading states, error handling, and navigation side-effects.
-    - `HeaderViewModel.kt`: Bridges `SessionManager` state to common UI components
+    - `HeaderViewModel.kt`: Bridges `SessionManager` state to common UI components.
+
 ```mermaid
 flowchart TB
     subgraph Navigation["Navigation Orchestration"]
@@ -408,7 +454,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     subgraph SSOT["Single Source of Truth"]
-        SM["SessionManager.kt<br/>- AuthState Flow<br/>- updateSession()<br/>- clearSession()"]
+        SM["SessionManager.kt<br/>- SessionState Flow<br/>- updateSession()<br/>- clearSession()"]
     end
     
     subgraph Repos["Repository Implementations"]
@@ -439,9 +485,26 @@ flowchart TB
     style Repos fill:#4A4A4A,stroke:#333333,color:#FFFFFF
     style Sources fill:#D3D3D3,stroke:#D32F2F,color:#000000
 ```
+
 #### Session State Machine
 
 ```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#D32F2F',
+    'lineColor': '#D32F2F',
+    'edgeLabelBackground': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'mainBkg': '#D32F2F',
+    'nodeBorder': '#D32F2F',
+    'clusterBkg': '#1E1E1E',
+    'clusterBorder': '#D32F2F',
+    'defaultLinkColor': '#D32F2F'
+  }
+}}%%
 flowchart LR
     INIT["Uninitialized"] -->|"initialize()"| CHECK["Checking"]
     CHECK -->|"Valid token found"| AUTH["Authenticated"]
@@ -452,10 +515,11 @@ flowchart LR
     linkStyle default stroke:#D32F2F,stroke-width:2px
 
     classDef stateNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
-
     class INIT,CHECK,AUTH,GUEST stateNode
 ```
+
 #### Authentication Flow Architecture
+
 ```mermaid
 flowchart TB
     subgraph UI["UI Layer"]
@@ -507,6 +571,7 @@ flowchart TB
     style Data fill:#D3D3D3,stroke:#D32F2F,color:#000000
     style Firebase fill:#333333,stroke:#D32F2F,color:#FFFFFF
 ```
+
 #### Telemetry and Analytics Integration
 
 ```mermaid
@@ -532,6 +597,31 @@ Rho Studio UI is engineered for sensitive information (fintech) environments
 ### 4.1 Session Isolation
 
 ```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#FFFFFF',
+    'lineColor': '#D32F2F',
+    'secondaryColor': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'actorBkg': '#D32F2F',
+    'actorBorder': '#FFFFFF',
+    'actorTextColor': '#FFFFFF',
+    'actorLineColor': '#D32F2F',
+    'signalColor': '#D32F2F',
+    'signalTextColor': '#FFFFFF',
+    'labelBoxBkgColor': '#333333',
+    'labelBoxBorderColor': '#D32F2F',
+    'labelTextColor': '#FFFFFF',
+    'loopTextColor': '#FFFFFF',
+    'noteBorderColor': '#D32F2F',
+    'noteBkgColor': '#4A4A4A',
+    'noteTextColor': '#FFFFFF',
+    'sequenceNumberColor': '#FFFFFF'
+  }
+}}%%
 sequenceDiagram
     participant UI as MainActivity
     participant SM as SessionManager
@@ -552,7 +642,7 @@ sequenceDiagram
     Note over UI,FC: User logs out
     UI->>SM: clearSession()
     SM-->>UI: SessionState (Guest)
-    UI->>CM: releaseUserComponent()
+    UI->>CM: destroyUserComponent()
     Note over CM: @UserScope objects<br/>binary-purged from memory
 ```
 
@@ -578,6 +668,22 @@ Located in `:core:ui`, the design system defines the application's visual langua
 Rho Studio UI enforces a comprehensive multi-tiered testing strategy spanning unit, integration, UI, and architectural graph validation:
 
 ```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#D32F2F',
+    'primaryTextColor': '#FFFFFF',
+    'primaryBorderColor': '#D32F2F',
+    'lineColor': '#D32F2F',
+    'edgeLabelBackground': '#333333',
+    'tertiaryColor': '#4A4A4A',
+    'mainBkg': '#D32F2F',
+    'nodeBorder': '#D32F2F',
+    'clusterBkg': '#1E1E1E',
+    'clusterBorder': '#D32F2F',
+    'defaultLinkColor': '#D32F2F'
+  }
+}}%%
 flowchart TB
     subgraph Pyramid["Testing Strategy Pyramid"]
         UI_Test["UI & Instrumented Tests<br/>(TopNavigationBarIntegrationTest)"]
@@ -595,7 +701,7 @@ flowchart TB
     classDef pyNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
     class UI_Test,Int_Test,Unit_Test,DI_Test pyNode
 
-    style Pyramid fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
+    style Pyramid fill:#1E1E1E,stroke:#D32F2F,color:#FFFFFF
 ```
 
 - **Unit Testing**: Focuses on core business logic (Domain interactors), state machines (`SessionManager`), and feature state holders (`HomeViewModel`, `LoginViewModel`) using **MockK** and **Kotlinx Coroutines Test**.
@@ -607,14 +713,14 @@ flowchart TB
 
 | Test Suite | Module | Scope | Status |
 | :--- | :--- | :--- | :---: |
-| **DI Graph Audit** (`DaggerGraphTest`) | `:app` | Verifies all components and providers (Firebase, Analytics) are correctly satisfied | <span style="color:#4CAF50">Passed</span> |
+| **DI Graph Audit** (`DaggerGraphTest`) | `:app` | Verifies all components and providers (Firebase, Analytics) are satisfied | <span style="color:#4CAF50">Passed</span> |
 | **Transactional Integrity** (`SessionManagerTest`) | `:core:data` | Validates atomic state flow and DataStore synchronization | <span style="color:#4CAF50">Passed</span> |
 | **Business Logic** (`LoginUseCaseTest`, `LogoutUseCaseTest`) | `:core:domain` | 90%+ coverage of core transactions using MockK | <span style="color:#4CAF50">Passed</span> |
 | **ViewModel State** (`HomeViewModelTest`) | `:features:home` | Verifies default Loans tab, tab mutations, and dashboard modules | <span style="color:#4CAF50">Passed</span> |
 | **Typed Route Serialization** (`RouteSerializationTest`) | `:core:ui` | Verifies all five serializable routes, including the loan ID argument | <span style="color:#4CAF50">Passed</span> |
 | **Loan Detail State** (`LoanDetailViewModelTest`) | `:features:loans` | Verifies loan ID state updates | <span style="color:#4CAF50">Passed</span> |
 | **Balance State** (`BalanceViewModelTest`) | `:features:balance` | Verifies sample total, checking, and savings balances | <span style="color:#4CAF50">Passed</span> |
-| **Navigation Integration** (`HomeScreenIntegrationTest`) | `:features:home` | Validates state synchronization across all 4 feature module destinations | <span style="color:#4CAF50">Passed</span> |
+| **Navigation Integration** (`HomeScreenIntegrationTest`) | `:features:home` | Validates state synchronization across feature module destinations | <span style="color:#4CAF50">Passed</span> |
 | **Compose UI Integration** (`TopNavigationBarIntegrationTest`) | `:app` | Instrumented UI test verifying tab clicks, visual transitions, and card container updates | <span style="color:#4CAF50">Passed</span> |
 | **CI/CD Build** | Global | Verified on GitHub Actions including `google-services.json` integration | <span style="color:#4CAF50">Passed</span> |
 

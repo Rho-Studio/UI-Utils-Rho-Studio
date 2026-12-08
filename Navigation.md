@@ -13,7 +13,7 @@
  * ============================================================================
 -->
 
-# Jetpack Navigation & Session Architecture Specification
+# Jetpack Navigation and Session Architecture Specification
 
 ## 1. Overview & Architecture Principles
 
@@ -43,6 +43,16 @@ The global navigation graph is defined in `MainActivity.kt` inside a Compose `Na
 | `ProfileRoute` | `ProfileScreen` | `UserComponent` (`@UserScope`) | Authenticated | User profile management screen with avatar header, settings options, and logout trigger. |
 | `LoanDetailRoute` | `LoanDetailScreen` | `UserComponent` (`@UserScope`) | Authenticated | Parameterized screen displaying specific loan contract details (`loanId`). |
 | `BalanceRoute` | `BalanceScreen` | `UserComponent` (`@UserScope`) | Authenticated | Account balance overview screen displaying net liquidity, checking, and savings breakdowns. |
+
+### 2.1 NavGraph Concept & Compose Architecture
+
+In Jetpack Compose, the `NavHost` composable initializes and manages an internal **`NavGraph`** data structure. The trailing lambda passed to `NavHost { ... }` executes in the scope of `NavGraphBuilder`, which programmatically registers each `NavDestination` node into the root `NavGraph` object:
+
+- **Host (`NavHost`)**: Container displaying the current active `NavDestination`.
+- **Graph (`NavGraph`)**: Data structure holding all `NavDestination` nodes and their transitions (`navController.graph`).
+- **Controller (`NavController`)**: Central coordinator orchestrating backstack manipulation and navigation calls.
+- **Destinations (`NavDestination`)**: Nodes created by `composable<AppRoute.X> { ... }`.
+- **Route (`AppRoute`)**: `@Serializable` type-safe contracts identifying destinations.
 
 ---
 
@@ -385,4 +395,95 @@ The navigation system is validated using both unit and instrumented integration 
 
 ---
 
-**[Rho.Studio®](https://rho.studio/) Navigation Architecture Specification**
+## 8. Future Work: Modularizing NavGraph Builder Across Feature Modules
+
+As the Rho Studio application grows with additional feature modules (`:features:loans`, `:features:balance`, `:features:transfers`, `:features:cards`), the central `NavHost` builder in `MainActivity.kt` can be decoupled into feature-specific extension functions on **`NavGraphBuilder`**.
+
+### 8.1 Feature Extension Pattern (`NavGraphBuilder`)
+
+Each feature module exports its own `NavGraphBuilder` extension function, maintaining complete encapsulation over its destinations, ViewModel provisioning, and screen arguments.
+
+#### Example: Loans Feature Extension (`:features:loans`)
+```kotlin
+package com.rho.studio.ui.features.loans.navigation
+
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import com.rho.studio.ui.core.ui.navigation.AppRoute
+import com.rho.studio.ui.features.loans.LoanDetailScreen
+import com.rho.studio.ui.features.loans.LoanDetailViewModel
+
+/**
+ * Encapsulates the Loans navigation subgraph within the :features:loans module.
+ */
+fun NavGraphBuilder.loansGraph(
+    navController: NavController,
+    userFactoryProvider: () -> ViewModelProvider.Factory,
+) {
+    composable<AppRoute.LoanDetailRoute> { backStackEntry ->
+        val loanViewModel: LoanDetailViewModel = viewModel(factory = userFactoryProvider())
+        val route: AppRoute.LoanDetailRoute = backStackEntry.toRoute()
+
+        LoanDetailScreen(
+            loanId = route.loanId,
+            viewModel = loanViewModel,
+            onBackClick = { navController.popBackStack() },
+        )
+    }
+}
+```
+
+#### Example: Balance Feature Extension (`:features:balance`)
+```kotlin
+package com.rho.studio.ui.features.balance.navigation
+
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.rho.studio.ui.core.ui.navigation.AppRoute
+import com.rho.studio.ui.features.balance.BalanceScreen
+import com.rho.studio.ui.features.balance.BalanceViewModel
+
+/**
+ * Encapsulates the Balance navigation subgraph within the :features:balance module.
+ */
+fun NavGraphBuilder.balanceGraph(
+    navController: NavController,
+    userFactoryProvider: () -> ViewModelProvider.Factory,
+) {
+    composable<AppRoute.BalanceRoute> {
+        val balanceViewModel: BalanceViewModel = viewModel(factory = userFactoryProvider())
+
+        BalanceScreen(
+            viewModel = balanceViewModel,
+            onBackClick = { navController.popBackStack() },
+        )
+    }
+}
+```
+
+### 8.2 Clean Host Delegation (`MainActivity.kt`)
+
+With feature extensions in place, the root `NavHost` in `MainActivity.kt` becomes an expressive high-level orchestrator:
+
+```kotlin
+NavHost(
+    navController = navController,
+    startDestination = if (isAuthenticated) AppRoute.HomeRoute else AppRoute.LoginRoute,
+) {
+    authGraph(navController, appFactory)
+    homeGraph(navController, userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() })
+    profileGraph(navController, userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() })
+    loansGraph(navController, userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() })
+    balanceGraph(navController, userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() })
+}
+```
+
+---
+**[Rho.Studio®](https://rho.studio/) Engineering Department**  - Contact [alexis.tercero@rho.studio](mailto:alexis.tercero@rho.studio)

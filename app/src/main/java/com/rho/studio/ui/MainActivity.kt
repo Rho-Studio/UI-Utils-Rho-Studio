@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
             NavHost(
                 navController = navController,
                 startDestination = if (isAuthenticated) AppRoute.HomeRoute else AppRoute.LoginRoute,
-            ) {
+            ) { // <--- NavGraphBuilder scope constructing the NavGraph
                 composable<AppRoute.LoginRoute> {
                     LoginScreen(viewModel = loginViewModel)
                 }
