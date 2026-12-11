@@ -22,6 +22,7 @@ package com.rho.studio.ui.di
 import android.content.Context
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.auth.FirebaseAuth
+import com.rho.studio.ui.features.onboarding.OnboardingViewModel
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -67,6 +68,7 @@ class DaggerGraphTest {
         val userComponent = ComponentManager.createUserComponent()
         assertNotNull(userComponent)
         assertNotNull(userComponent.viewModelFactory())
+        assertNotNull(userComponent.viewModelFactory().create(OnboardingViewModel::class.java))
         
         ComponentManager.destroyUserComponent()
         assertNull(ComponentManager.getUserComponent())

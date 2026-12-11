@@ -49,6 +49,7 @@ dependencies {
     implementation(project(path = ":features:profile"))
     implementation(project(path = ":features:loans"))
     implementation(project(path = ":features:balance"))
+    implementation(project(path = ":features:onboarding"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

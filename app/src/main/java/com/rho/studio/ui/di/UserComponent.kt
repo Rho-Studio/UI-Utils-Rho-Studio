@@ -30,6 +30,7 @@ import com.rho.studio.ui.core.ui.di.UserScope
 import com.rho.studio.ui.features.balance.di.BalanceModule
 import com.rho.studio.ui.features.home.di.HomeModule
 import com.rho.studio.ui.features.loans.di.LoansModule
+import com.rho.studio.ui.features.onboarding.di.OnboardingModule
 import com.rho.studio.ui.features.profile.di.ProfileModule
 import dagger.Component
 
@@ -41,6 +42,7 @@ import dagger.Component
         ProfileModule::class,
         LoansModule::class,
         BalanceModule::class,
+        OnboardingModule::class,
         com.rho.studio.ui.core.ui.di.UIModule::class,
     ]
 )
