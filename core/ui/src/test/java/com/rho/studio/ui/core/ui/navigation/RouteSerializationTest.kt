@@ -68,4 +68,36 @@ class RouteSerializationTest {
         val deserialized = json.decodeFromString<AppRoute>(jsonString)
         assertEquals(route, deserialized)
     }
+
+    @Test
+    fun `verify OnboardingWelcomeRoute serialization and deserialization`() {
+        val route: AppRoute = AppRoute.OnboardingWelcomeRoute
+        val jsonString = json.encodeToString(route)
+        val deserialized = json.decodeFromString<AppRoute>(jsonString)
+        assertEquals(route, deserialized)
+    }
+
+    @Test
+    fun `verify ConsentNoticeRoute serialization and deserialization`() {
+        val route: AppRoute = AppRoute.ConsentNoticeRoute
+        val jsonString = json.encodeToString(route)
+        val deserialized = json.decodeFromString<AppRoute>(jsonString)
+        assertEquals(route, deserialized)
+    }
+
+    @Test
+    fun `verify KycFormRoute serialization and deserialization`() {
+        val route: AppRoute = AppRoute.KycFormRoute
+        val jsonString = json.encodeToString(route)
+        val deserialized = json.decodeFromString<AppRoute>(jsonString)
+        assertEquals(route, deserialized)
+    }
+
+    @Test
+    fun `verify KycSuccessRoute serialization and deserialization`() {
+        val route: AppRoute = AppRoute.KycSuccessRoute
+        val jsonString = json.encodeToString(route)
+        val deserialized = json.decodeFromString<AppRoute>(jsonString)
+        assertEquals(route, deserialized)
+    }
 }

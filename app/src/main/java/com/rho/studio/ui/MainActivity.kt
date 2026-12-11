@@ -57,6 +57,11 @@ import com.rho.studio.ui.features.home.HomeScreen
 import com.rho.studio.ui.features.home.HomeViewModel
 import com.rho.studio.ui.features.loans.LoanDetailScreen
 import com.rho.studio.ui.features.loans.LoanDetailViewModel
+import com.rho.studio.ui.features.onboarding.ConsentNoticeScreen
+import com.rho.studio.ui.features.onboarding.KycFormScreen
+import com.rho.studio.ui.features.onboarding.KycSuccessScreen
+import com.rho.studio.ui.features.onboarding.OnboardingViewModel
+import com.rho.studio.ui.features.onboarding.OnboardingWelcomeScreen
 import com.rho.studio.ui.features.profile.ProfileScreen
 import com.rho.studio.ui.features.profile.ProfileViewModel
 import kotlinx.coroutines.launch
@@ -216,6 +221,38 @@ class MainActivity : ComponentActivity() {
                     BalanceScreen(
                         viewModel = balanceViewModel,
                         onBackClick = { navController.popBackStack() },
+                    )
+                }
+                composable<AppRoute.OnboardingWelcomeRoute> {
+                    OnboardingWelcomeScreen(
+                        onGetStartedClick = { navController.navigate(AppRoute.ConsentNoticeRoute) },
+                    )
+                }
+                composable<AppRoute.ConsentNoticeRoute> {
+                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
+                    val onboardingViewModel: OnboardingViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
+
+                    ConsentNoticeScreen(
+                        viewModel = onboardingViewModel,
+                        onConsentGranted = { navController.navigate(AppRoute.KycFormRoute) },
+                    )
+                }
+                composable<AppRoute.KycFormRoute> {
+                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
+                    val onboardingViewModel: OnboardingViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
+
+                    KycFormScreen(
+                        viewModel = onboardingViewModel,
+                        onSubmitKycSuccess = { navController.navigate(AppRoute.KycSuccessRoute) },
+                    )
+                }
+                composable<AppRoute.KycSuccessRoute> {
+                    KycSuccessScreen(
+                        onCompleteOnboarding = {
+                            navController.navigate(AppRoute.HomeRoute) {
+                                popUpTo<AppRoute.OnboardingWelcomeRoute> { inclusive = true }
+                            }
+                        },
                     )
                 }
             }
