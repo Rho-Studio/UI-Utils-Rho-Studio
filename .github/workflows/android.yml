@@ -3,7 +3,7 @@ name: Android Debug CI/CD Rho.Studio®
 on:
   workflow_dispatch: 
   push:
-    branches: [ "pre-release-v104" ]
+    branches: [ "68-customer-onboard" ]
   pull_request:
     branches: [ "dev" , "pre-release" ]
 

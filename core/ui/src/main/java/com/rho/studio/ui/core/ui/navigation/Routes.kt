@@ -50,4 +50,20 @@ sealed interface AppRoute {
     /** Authenticated account balance details route contract. */
     @Serializable
     data object BalanceRoute : AppRoute
+
+    /** Onboarding welcome screen route contract. */
+    @Serializable
+    data object OnboardingWelcomeRoute : AppRoute
+
+    /** Onboarding privacy notice & express consent route contract. */
+    @Serializable
+    data object ConsentNoticeRoute : AppRoute
+
+    /** Onboarding KYC identity data collection form route contract. */
+    @Serializable
+    data object KycFormRoute : AppRoute
+
+    /** Onboarding KYC completion success route contract. */
+    @Serializable
+    data object KycSuccessRoute : AppRoute
 }
