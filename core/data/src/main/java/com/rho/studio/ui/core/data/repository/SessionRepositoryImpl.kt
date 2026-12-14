@@ -10,7 +10,7 @@
  * File:         SessionRepositoryImpl.kt
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-08-12
+ * Date:         2026-12-14
  * ==============================================================================================
  * Description: Implementation of SessionRepository using Jetpack DataStore.
  * ==============================================================================================
@@ -20,6 +20,7 @@ package com.rho.studio.ui.core.data.repository
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -44,6 +45,7 @@ class SessionRepositoryImpl @Inject constructor(
 
     companion object {
         private val PREF_KEY_USER = stringPreferencesKey("pref_current_user")
+        private val PREF_KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("pref_onboarding_completed")
     }
 
     override suspend fun saveUser(user: User) {
@@ -66,6 +68,17 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun clearSession() {
         context.dataStore.edit { preferences ->
             preferences.remove(PREF_KEY_USER)
+        }
+    }
+
+    override suspend fun isOnboardingCompleted(): Boolean {
+        val preferences = context.dataStore.data.first()
+        return preferences[PREF_KEY_ONBOARDING_COMPLETED] ?: false
+    }
+
+    override suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PREF_KEY_ONBOARDING_COMPLETED] = completed
         }
     }
 }

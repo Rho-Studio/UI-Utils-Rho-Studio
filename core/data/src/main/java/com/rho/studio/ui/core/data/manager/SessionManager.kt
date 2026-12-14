@@ -10,9 +10,9 @@
  * File:         SessionManager.kt
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-08-12
+ * Date:         2026-12-14
  * ==============================================================================================
- * Description: Orchestrator for authentication state and session lifecycle.
+ * Description: Orchestrator for authentication state, session lifecycle, and onboarding status.
  *              Acts as the Single Source of Truth (SSOT) for the user's session.
  * ==============================================================================================
  */
@@ -31,7 +31,7 @@ import javax.inject.Singleton
 
 /**
  * # SessionManager
- * Implementation of SessionManagerInterface and SSOT for session state.
+ * Implementation of SessionManagerInterface and SSOT for session state and onboarding completion.
  */
 @Singleton
 class SessionManager @Inject constructor(
@@ -43,6 +43,9 @@ class SessionManager @Inject constructor(
 
     private val _sessionState = MutableStateFlow<SessionState>(SessionState.Uninitialized)
     val sessionState: StateFlow<SessionState> = _sessionState.asStateFlow()
+
+    private val _isOnboardingCompleted = MutableStateFlow(false)
+    val isOnboardingCompleted: StateFlow<Boolean> = _isOnboardingCompleted.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -74,6 +77,7 @@ class SessionManager @Inject constructor(
         _sessionState.value = SessionState.Checking
         sessionScope.launch {
             try {
+                _isOnboardingCompleted.value = repository.isOnboardingCompleted()
                 val user = repository.getUser()
                 if (user != null) {
                     _sessionState.value = SessionState.Authenticated(user)
@@ -83,6 +87,16 @@ class SessionManager @Inject constructor(
             } catch (e: Exception) {
                 _sessionState.value = SessionState.Guest
                 clearUserSession()
+            }
+        }
+    }
+
+    fun refreshOnboardingStatus() {
+        sessionScope.launch {
+            try {
+                _isOnboardingCompleted.value = repository.isOnboardingCompleted()
+            } catch (e: Exception) {
+                // Ignore error
             }
         }
     }

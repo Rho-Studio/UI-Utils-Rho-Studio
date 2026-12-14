@@ -25,6 +25,7 @@ import com.rho.studio.ui.core.domain.repository.SessionRepository
 class FakeSessionRepository : SessionRepository {
 
     private var currentUser: User? = null
+    private var onboardingCompleted: Boolean = false
 
     override suspend fun saveUser(user: User) {
         currentUser = user
@@ -36,5 +37,13 @@ class FakeSessionRepository : SessionRepository {
 
     override suspend fun clearSession() {
         currentUser = null
+    }
+
+    override suspend fun isOnboardingCompleted(): Boolean {
+        return onboardingCompleted
+    }
+
+    override suspend fun setOnboardingCompleted(completed: Boolean) {
+        onboardingCompleted = completed
     }
 }
