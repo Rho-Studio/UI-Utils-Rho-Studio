@@ -2,8 +2,8 @@
  * ██████╗ ██╗  ██╗ ██████╗     ███████╗████████╗██╗   ██╗██████╗ ██╗ ██████╗
  * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
  * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
- * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
- * ██║  ██║██║  ██║╚██████╔╝    ███████║   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
+ * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██╔═══██╗
+ * ██║  ██║██║  ██║╚██████╔╝    ███████╗   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
  * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
  *
  * ==============================================================================================
@@ -15,12 +15,6 @@
  * Description: Dagger module responsible for providing core infrastructure dependencies.
  *              It centralizes the injection of data sources, repositories, and cross-cutting
  *              concerns like threading and analytics.
- *
- * Responsibilities:
- * - Binding implementations to domain-level Repository interfaces (Auth and Session).
- * - Providing Singleton instances of Firebase services (Auth, Analytics).
- * - Managing global application context for core-level dependencies.
- * - Defining standard CoroutineDispatchers for background operations.
  * ==============================================================================================
  */
 package com.rho.studio.ui.core.data.di
@@ -31,8 +25,10 @@ import androidx.annotation.RequiresPermission
 import com.rho.studio.ui.core.data.manager.SessionManager
 import com.rho.studio.ui.core.data.repository.SessionRepositoryImpl
 import com.rho.studio.ui.core.data.repository.AuthRepositoryImpl
+import com.rho.studio.ui.core.data.repository.OnboardingRepositoryImpl
 import com.rho.studio.ui.core.domain.repository.SessionRepository
 import com.rho.studio.ui.core.domain.repository.AuthRepository
+import com.rho.studio.ui.core.domain.repository.OnboardingRepository
 import com.rho.studio.ui.core.domain.usecase.SessionManagerInterface
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -53,6 +49,10 @@ abstract class CoreModule {
     @Binds
     @Singleton
     abstract fun bindAuthRepository(impl: AuthRepositoryImpl): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindOnboardingRepository(impl: OnboardingRepositoryImpl): OnboardingRepository
 
     @Binds
     @Singleton
