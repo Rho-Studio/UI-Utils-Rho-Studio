@@ -10,7 +10,7 @@
  * File:         OnboardingViewModelTest.kt
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-12-11
+ * Date:         2026-12-15
  * ============================================================================
  * Description:
  *      Unit test suite verifying OnboardingViewModel state emissions, validation
@@ -19,13 +19,18 @@
  */
 package com.rho.studio.ui.features.onboarding
 
+import com.rho.studio.ui.core.domain.model.OnboardSubmissionResponse
 import com.rho.studio.ui.core.domain.model.PrivacyNotice
 import com.rho.studio.ui.core.domain.model.Result
+import com.rho.studio.ui.core.domain.usecase.CompleteOnboardingUseCase
 import com.rho.studio.ui.core.domain.usecase.GetActivePrivacyNoticeUseCase
+import com.rho.studio.ui.core.domain.usecase.ResetOnboardingTestStateUseCase
 import com.rho.studio.ui.core.domain.usecase.SubmitConsentUseCase
 import com.rho.studio.ui.core.domain.usecase.SubmitKycDataUseCase
+import com.rho.studio.ui.core.domain.usecase.SubmitOnboardingUseCase
 import com.rho.studio.ui.features.onboarding.model.OnboardingUiState
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,6 +52,9 @@ class OnboardingViewModelTest {
     private lateinit var getActivePrivacyNoticeUseCase: GetActivePrivacyNoticeUseCase
     private lateinit var submitConsentUseCase: SubmitConsentUseCase
     private lateinit var submitKycDataUseCase: SubmitKycDataUseCase
+    private lateinit var completeOnboardingUseCase: CompleteOnboardingUseCase
+    private lateinit var submitOnboardingUseCase: SubmitOnboardingUseCase
+    private lateinit var resetOnboardingTestStateUseCase: ResetOnboardingTestStateUseCase
     private lateinit var viewModel: OnboardingViewModel
 
     @Before
@@ -56,11 +64,17 @@ class OnboardingViewModelTest {
         getActivePrivacyNoticeUseCase = mockk()
         submitConsentUseCase = mockk()
         submitKycDataUseCase = mockk()
+        completeOnboardingUseCase = mockk(relaxed = true)
+        submitOnboardingUseCase = mockk()
+        resetOnboardingTestStateUseCase = mockk(relaxed = true)
 
         viewModel = OnboardingViewModel(
             getActivePrivacyNoticeUseCase = getActivePrivacyNoticeUseCase,
             submitConsentUseCase = submitConsentUseCase,
             submitKycDataUseCase = submitKycDataUseCase,
+            completeOnboardingUseCase = completeOnboardingUseCase,
+            submitOnboardingUseCase = submitOnboardingUseCase,
+            resetOnboardingTestStateUseCase = resetOnboardingTestStateUseCase,
         )
     }
 
@@ -118,8 +132,13 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `submitKycData with valid RFC and CURP calls UseCase and emits Success`() = runTest {
-        coEvery { submitKycDataUseCase(any()) } returns Result.Success(true)
+    fun `submitKycData with valid RFC and CURP calls SubmitOnboardingUseCase and emits Success`() = runTest {
+        val response = OnboardSubmissionResponse(
+            success = true,
+            onboardId = "ONB-100",
+            message = "Success",
+        )
+        coEvery { submitOnboardingUseCase(any()) } returns Result.Success(response)
 
         viewModel.submitKycData(
             fullName = "Alexis Tercero",
@@ -132,5 +151,22 @@ class OnboardingViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(OnboardingUiState.Success, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `completeOnboarding invokes CompleteOnboardingUseCase`() = runTest {
+        viewModel.completeOnboarding()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { completeOnboardingUseCase(Unit) }
+    }
+
+    @Test
+    fun `resetTestOnboardingState invokes ResetOnboardingTestStateUseCase and resets UI state`() = runTest {
+        viewModel.resetTestOnboardingState()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { resetOnboardingTestStateUseCase(Unit) }
+        assertEquals(OnboardingUiState.Initial, viewModel.uiState.value)
     }
 }
