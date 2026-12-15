@@ -10,11 +10,11 @@
  * File:         ConsentNoticeScreen.kt
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-12-11
+ * Date:         2026-12-15
  * ============================================================================
  * Description:
- *      Stateless Composable screen presenting Privacy Notice details and explicit
- *      express consent acceptance under Mexican LFPDPPP Art. 7 & 15.
+ *      Stateless Composable screen presenting Privacy Notice details inside a high-contrast
+ *      RhoGlassCard container, enforcing express consent under Mexican LFPDPPP Art. 7 & 15.
  * ============================================================================
  */
 package com.rho.studio.ui.features.onboarding
@@ -47,16 +47,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rho.studio.ui.core.ui.R
+import com.rho.studio.ui.core.ui.components.RhoGlassCard
 import com.rho.studio.ui.core.ui.theme.rhoGlassBackground
 import com.rho.studio.ui.features.onboarding.model.OnboardingUiState
 
 /**
  * Consent Notice & Express Consent Screen.
+ *
+ * Rendered inside a reusable [RhoGlassCard] for crystal clear text legibility and contrast.
  */
 @Composable
 fun ConsentNoticeScreen(
@@ -82,7 +86,8 @@ fun ConsentNoticeScreen(
         modifier = modifier
             .fillMaxSize()
             .rhoGlassBackground()
-            .padding(24.dp),
+            .padding(16.dp)
+            .testTag("consent_notice_screen"),
     ) {
         when (val state = uiState) {
             is OnboardingUiState.Loading -> {
@@ -93,14 +98,17 @@ fun ConsentNoticeScreen(
             }
             is OnboardingUiState.PrivacyNoticeLoaded -> {
                 val notice = state.notice
-                Column(
-                    modifier = Modifier.fillMaxSize(),
+                RhoGlassCard(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 16.dp, bottom = 16.dp),
                 ) {
                     Text(
                         text = notice.title,
-                        fontSize = 24.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.Black,
+                        color = Color.White,
+                        modifier = Modifier.testTag("consent_notice_title"),
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Column(
@@ -110,28 +118,33 @@ fun ConsentNoticeScreen(
                     ) {
                         Text(
                             text = notice.content,
-                            fontSize = 14.sp,
-                            color = colorResource(id = R.color.rho_strong_gray),
-                            lineHeight = 20.sp,
+                            fontSize = 15.sp,
+                            color = Color(0xFFE0E0E0),
+                            lineHeight = 22.sp,
+                            modifier = Modifier.testTag("consent_notice_content"),
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("consent_checkbox_row"),
                     ) {
                         Checkbox(
                             checked = isAccepted,
                             onCheckedChange = { isAccepted = it },
+                            modifier = Modifier.testTag("consent_checkbox"),
                             colors = CheckboxDefaults.colors(
                                 checkedColor = colorResource(id = R.color.rho_red),
+                                uncheckedColor = Color.White.copy(alpha = 0.7f),
                             ),
                         )
                         Text(
                             text = "Acepto expresamente el Aviso de Privacidad (LFPDPPP)",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color.Black,
+                            color = Color.White,
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
@@ -141,10 +154,12 @@ fun ConsentNoticeScreen(
                         enabled = isAccepted,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp),
+                            .height(56.dp)
+                            .testTag("consent_accept_button"),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colorResource(id = R.color.rho_red),
+                            disabledContainerColor = Color.Gray.copy(alpha = 0.4f),
                         ),
                     ) {
                         Text(
@@ -157,19 +172,28 @@ fun ConsentNoticeScreen(
                 }
             }
             is OnboardingUiState.Error -> {
-                Column(
+                RhoGlassCard(
                     modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(
-                        text = state.message,
-                        color = Color.Red,
-                        fontSize = 16.sp,
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = { viewModel.loadActivePrivacyNotice() }) {
-                        Text(text = "Reintentar")
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            text = state.message,
+                            color = Color(0xFFFF6B6B),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = { viewModel.loadActivePrivacyNotice() },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colorResource(id = R.color.rho_red),
+                            ),
+                        ) {
+                            Text(text = "Reintentar", color = Color.White)
+                        }
                     }
                 }
             }
