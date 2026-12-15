@@ -36,13 +36,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.rho.studio.ui.core.ui.R
 import com.rho.studio.ui.core.ui.theme.ErrorRed
-import com.rho.studio.ui.core.ui.theme.RhoStrongGray
+import com.rho.studio.ui.core.ui.theme.RhoRed
 import com.rho.studio.ui.features.auth.LoginViewModel
 
 @Composable
@@ -60,17 +61,17 @@ fun LoginPasswordField(
         modifier = modifier.fillMaxWidth(),
         isError = passwordError != null,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = RhoStrongGray,
-            unfocusedTextColor = RhoStrongGray,
-            focusedBorderColor = RhoStrongGray,
-            unfocusedBorderColor = RhoStrongGray,
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
+            focusedBorderColor = RhoRed,
+            unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
             errorBorderColor = ErrorRed,
-            focusedLabelColor = RhoStrongGray,
-            unfocusedLabelColor = RhoStrongGray,
-            focusedLeadingIconColor = RhoStrongGray,
-            unfocusedLeadingIconColor = RhoStrongGray,
-            focusedTrailingIconColor = RhoStrongGray,
-            unfocusedTrailingIconColor = RhoStrongGray,
+            focusedLabelColor = Color.White,
+            unfocusedLabelColor = Color.LightGray,
+            focusedLeadingIconColor = Color.White,
+            unfocusedLeadingIconColor = Color.LightGray,
+            focusedTrailingIconColor = Color.White,
+            unfocusedTrailingIconColor = Color.LightGray,
         ),
         supportingText = {
             if (passwordError != null) {

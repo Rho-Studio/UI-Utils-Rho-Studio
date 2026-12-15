@@ -30,11 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.rho.studio.ui.core.ui.R
 import com.rho.studio.ui.core.ui.theme.ErrorRed
-import com.rho.studio.ui.core.ui.theme.RhoStrongGray
+import com.rho.studio.ui.core.ui.theme.RhoRed
 import com.rho.studio.ui.features.auth.LoginViewModel
 
 @Composable
@@ -51,15 +52,15 @@ fun LoginEmailField(
         modifier = modifier.fillMaxWidth(),
         isError = emailError != null,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = RhoStrongGray,
-            unfocusedTextColor = RhoStrongGray,
-            focusedBorderColor = RhoStrongGray,
-            unfocusedBorderColor = RhoStrongGray,
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
+            focusedBorderColor = RhoRed,
+            unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
             errorBorderColor = ErrorRed,
-            focusedLabelColor = RhoStrongGray,
-            unfocusedLabelColor = RhoStrongGray,
-            focusedLeadingIconColor = RhoStrongGray,
-            unfocusedLeadingIconColor = RhoStrongGray,
+            focusedLabelColor = Color.White,
+            unfocusedLabelColor = Color.LightGray,
+            focusedLeadingIconColor = Color.White,
+            unfocusedLeadingIconColor = Color.LightGray,
         ),
         supportingText = {
             if (emailError != null) {
