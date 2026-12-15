@@ -64,6 +64,7 @@ class SessionManager @Inject constructor(
 
     override fun clearSession() {
         _sessionState.value = SessionState.Guest
+        _isOnboardingCompleted.value = false
         clearUserSession()
     }
 
