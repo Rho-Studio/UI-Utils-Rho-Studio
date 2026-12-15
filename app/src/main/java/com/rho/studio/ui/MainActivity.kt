@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
          * illegal UI states and ensure the UI is always a reflection of the session truth.
          */
         val sessionState by sessionManager.sessionState.collectAsState()
+        val isOnboardingCompleted by sessionManager.isOnboardingCompleted.collectAsState()
         val isLoading by sessionManager.isLoading.collectAsState()
 
         val isSessionChecked = sessionState !is SessionState.Uninitialized && sessionState !is SessionState.Checking
@@ -126,6 +127,8 @@ class MainActivity : ComponentActivity() {
             LoadingScreen()
             return
         }
+
+        val startDestination = if (isAuthenticated) AppRoute.HomeRoute else AppRoute.OnboardingWelcomeRoute
 
         /**
          * # Reactive ViewModel Provisioning
@@ -139,12 +142,14 @@ class MainActivity : ComponentActivity() {
          * and lifecycle logic in response to authentication state transitions.**/
         LaunchedEffect(isAuthenticated) {
             if (isAuthenticated) {
-                navController.navigate(AppRoute.HomeRoute) {
-                    /**Removes "login" screen from the navigation stack.
-                     * This ensures pressing the system Back button from the Home screen
-                     * exits the app (or returns to the root) instead of navigating back
-                     * to the login screen while logged in.*/
-                    popUpTo<AppRoute.LoginRoute> { inclusive = true }
+                if (!isOnboardingCompleted) {
+                    navController.navigate(AppRoute.KycFormRoute) {
+                        popUpTo<AppRoute.LoginRoute> { inclusive = true }
+                    }
+                } else {
+                    navController.navigate(AppRoute.HomeRoute) {
+                        popUpTo<AppRoute.LoginRoute> { inclusive = true }
+                    }
                 }
             } else {
                 loginViewModel.resetForm()
@@ -156,7 +161,7 @@ class MainActivity : ComponentActivity() {
                  */
                 ComponentManager.destroyUserComponent()
 
-                navController.navigate(AppRoute.LoginRoute) {
+                navController.navigate(AppRoute.OnboardingWelcomeRoute) {
                     popUpTo<AppRoute.HomeRoute> { inclusive = true }
                 }
             }
@@ -165,7 +170,7 @@ class MainActivity : ComponentActivity() {
         Box(modifier = Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
-                startDestination = if (isAuthenticated) AppRoute.HomeRoute else AppRoute.LoginRoute,
+                startDestination = startDestination,
             ) { // <--- NavGraphBuilder scope constructing the NavGraph
                 composable<AppRoute.LoginRoute> {
                     LoginScreen(viewModel = loginViewModel)
@@ -225,7 +230,11 @@ class MainActivity : ComponentActivity() {
                 }
                 composable<AppRoute.OnboardingWelcomeRoute> {
                     OnboardingWelcomeScreen(
-                        onGetStartedClick = { navController.navigate(AppRoute.ConsentNoticeRoute) },
+                        onGetStartedClick = {
+                            navController.navigate(AppRoute.ConsentNoticeRoute) {
+                                popUpTo<AppRoute.OnboardingWelcomeRoute> { inclusive = true }
+                            }
+                        },
                     )
                 }
                 composable<AppRoute.ConsentNoticeRoute> {
@@ -234,7 +243,11 @@ class MainActivity : ComponentActivity() {
 
                     ConsentNoticeScreen(
                         viewModel = onboardingViewModel,
-                        onConsentGranted = { navController.navigate(AppRoute.KycFormRoute) },
+                        onConsentGranted = {
+                            navController.navigate(AppRoute.LoginRoute) {
+                                popUpTo<AppRoute.ConsentNoticeRoute> { inclusive = true }
+                            }
+                        },
                     )
                 }
                 composable<AppRoute.KycFormRoute> {
@@ -247,10 +260,15 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 composable<AppRoute.KycSuccessRoute> {
+                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
+                    val onboardingViewModel: OnboardingViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
+
                     KycSuccessScreen(
                         onCompleteOnboarding = {
+                            onboardingViewModel.completeOnboarding()
+                            sessionManager.refreshOnboardingStatus()
                             navController.navigate(AppRoute.HomeRoute) {
-                                popUpTo<AppRoute.OnboardingWelcomeRoute> { inclusive = true }
+                                popUpTo<AppRoute.KycSuccessRoute> { inclusive = true }
                             }
                         },
                     )
