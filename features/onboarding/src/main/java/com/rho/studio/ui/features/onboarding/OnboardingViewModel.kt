@@ -54,10 +54,10 @@ class OnboardingViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<OnboardingUiState>(OnboardingUiState.Initial)
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
 
-    fun loadActivePrivacyNotice() {
+    fun loadActivePrivacyNotice(locale: String = "es-MX") {
         _uiState.value = OnboardingUiState.Loading
         viewModelScope.launch {
-            when (val result = getActivePrivacyNoticeUseCase(Unit)) {
+            when (val result = getActivePrivacyNoticeUseCase(locale)) {
                 is Result.Success -> {
                     _uiState.value = OnboardingUiState.PrivacyNoticeLoaded(result.data)
                 }

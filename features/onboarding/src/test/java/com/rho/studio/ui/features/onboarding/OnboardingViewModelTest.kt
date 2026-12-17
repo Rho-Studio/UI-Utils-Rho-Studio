@@ -96,7 +96,7 @@ class OnboardingViewModelTest {
             content = "Contenido Legal LFPDPPP",
             version = "1.0",
         )
-        coEvery { getActivePrivacyNoticeUseCase(Unit) } returns Result.Success(notice)
+        coEvery { getActivePrivacyNoticeUseCase(any()) } returns Result.Success(notice)
 
         viewModel.loadActivePrivacyNotice()
         testDispatcher.scheduler.advanceUntilIdle()
