@@ -68,6 +68,7 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun clearSession() {
         context.dataStore.edit { preferences ->
             preferences.remove(PREF_KEY_USER)
+            preferences.remove(PREF_KEY_ONBOARDING_COMPLETED)
         }
     }
 
