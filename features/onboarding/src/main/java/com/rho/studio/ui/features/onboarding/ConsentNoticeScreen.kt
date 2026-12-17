@@ -10,15 +10,22 @@
  * File:         ConsentNoticeScreen.kt
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-12-15
+ * Date:         2026-12-17
  * ============================================================================
  * Description:
  *      Stateless Composable screen presenting Privacy Notice details inside a high-contrast
- *      RhoGlassCard container, enforcing express consent under Mexican LFPDPPP Art. 7 & 15.
+ *      RhoGlassCard container, enforcing express consent under Mexican LFPDPPP Art. 7 & 15,
+ *      and displaying a glass skeleton loader during dynamic API notice fetching.
  * ============================================================================
  */
 package com.rho.studio.ui.features.onboarding
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +42,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +52,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
@@ -91,10 +99,7 @@ fun ConsentNoticeScreen(
     ) {
         when (val state = uiState) {
             is OnboardingUiState.Loading -> {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = colorResource(id = R.color.rho_red),
-                )
+                GlassConsentSkeletonLoader()
             }
             is OnboardingUiState.PrivacyNoticeLoaded -> {
                 val notice = state.notice
@@ -199,5 +204,113 @@ fun ConsentNoticeScreen(
             }
             else -> {}
         }
+    }
+}
+
+/**
+ * Shimmer glass skeleton placeholder composable for privacy notice fetching.
+ */
+@Composable
+private fun GlassConsentSkeletonLoader() {
+    val infiniteTransition = rememberInfiniteTransition(label = "skeleton_shimmer")
+    val alpha by infiniteTransition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 0.65f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(800),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "skeleton_alpha",
+    )
+
+    RhoGlassCard(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = 16.dp, bottom = 16.dp)
+            .testTag("consent_skeleton_loader"),
+    ) {
+        // Title Placeholder
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.75f)
+                .height(28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.White.copy(alpha = alpha)),
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Body Content Paragraph Placeholders
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = alpha)),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.95f)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = alpha)),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.88f)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = alpha)),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.92f)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = alpha)),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.70f)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = alpha)),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Checkbox Row Placeholder
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .padding(end = 12.dp)
+                    .height(24.dp)
+                    .fillMaxWidth(0.1f)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = alpha)),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = alpha)),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Button Placeholder
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = alpha)),
+        )
     }
 }
