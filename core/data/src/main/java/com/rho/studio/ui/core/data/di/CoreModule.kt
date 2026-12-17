@@ -25,9 +25,11 @@ import androidx.annotation.RequiresPermission
 import com.rho.studio.ui.core.data.manager.SessionManager
 import com.rho.studio.ui.core.data.repository.SessionRepositoryImpl
 import com.rho.studio.ui.core.data.repository.AuthRepositoryImpl
+import com.rho.studio.ui.core.data.repository.ConsentRepositoryImpl
 import com.rho.studio.ui.core.data.repository.OnboardingRepositoryImpl
 import com.rho.studio.ui.core.domain.repository.SessionRepository
 import com.rho.studio.ui.core.domain.repository.AuthRepository
+import com.rho.studio.ui.core.domain.repository.ConsentRepository
 import com.rho.studio.ui.core.domain.repository.OnboardingRepository
 import com.rho.studio.ui.core.domain.usecase.SessionManagerInterface
 import com.google.firebase.auth.FirebaseAuth
@@ -53,6 +55,10 @@ abstract class CoreModule {
     @Binds
     @Singleton
     abstract fun bindOnboardingRepository(impl: OnboardingRepositoryImpl): OnboardingRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindConsentRepository(impl: ConsentRepositoryImpl): ConsentRepository
 
     @Binds
     @Singleton
