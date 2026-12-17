@@ -19,17 +19,20 @@
 package com.rho.studio.ui.core.domain.usecase
 
 import com.rho.studio.ui.core.domain.model.ConsentRequest
+import com.rho.studio.ui.core.domain.repository.ConsentRepository
 import javax.inject.Inject
 
 /**
  * Interactor for submitting express privacy notice consent payload.
  */
-class SubmitConsentUseCase @Inject constructor() : BaseUseCase<ConsentRequest, Boolean>() {
+class SubmitConsentUseCase @Inject constructor(
+    private val repository: ConsentRepository,
+) : BaseUseCase<ConsentRequest, Boolean>() {
 
     override suspend fun execute(parameters: ConsentRequest): Boolean {
         if (!parameters.isAccepted) {
             throw IllegalArgumentException("Express consent must be explicitly granted (LFPDPPP Art. 7).")
         }
-        return true
+        return repository.submitConsent(parameters)
     }
 }
