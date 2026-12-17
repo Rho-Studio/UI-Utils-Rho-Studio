@@ -19,20 +19,20 @@
 package com.rho.studio.ui.core.domain.usecase
 
 import com.rho.studio.ui.core.domain.model.PrivacyNotice
+import com.rho.studio.ui.core.domain.repository.ConsentRepository
 import javax.inject.Inject
 
 /**
  * Interactor for retrieving the active legal privacy notice for user onboarding.
+ *
+ * Accept input parameter `locale: String` (defaults to "es-MX").
  */
-class GetActivePrivacyNoticeUseCase @Inject constructor() : BaseUseCase<Unit, PrivacyNotice>() {
+class GetActivePrivacyNoticeUseCase @Inject constructor(
+    private val repository: ConsentRepository,
+) : BaseUseCase<String, PrivacyNotice>() {
 
-    override suspend fun execute(parameters: Unit): PrivacyNotice {
-        return PrivacyNotice(
-            id = "NOTICE-MX-2026-V1",
-            title = "Aviso de Privacidad Integral Rho Studio",
-            content = "En cumplimiento con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP Art. 7 y 15), Rho Studio recaba y protege sus datos financieros, RFC y CURP exclusivamente para la verificación de identidad, prevención de lavado de dinero y la prestación de servicios financieros digitales.",
-            version = "2026.1.0",
-            locale = "es-MX",
-        )
+    override suspend fun execute(parameters: String): PrivacyNotice {
+        val targetLocale = parameters.ifBlank { "es-MX" }
+        return repository.getActivePrivacyNotice(targetLocale)
     }
 }
