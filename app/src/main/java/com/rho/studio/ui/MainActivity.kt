@@ -58,7 +58,7 @@ import com.rho.studio.ui.features.home.HomeViewModel
 import com.rho.studio.ui.features.loans.LoanDetailScreen
 import com.rho.studio.ui.features.loans.LoanDetailViewModel
 import com.rho.studio.ui.features.onboarding.ConsentNoticeScreen
-import com.rho.studio.ui.features.onboarding.KycFormScreen
+import com.rho.studio.ui.features.onboarding.KycFormRouteScreen
 import com.rho.studio.ui.features.onboarding.KycSuccessScreen
 import com.rho.studio.ui.features.onboarding.OnboardingViewModel
 import com.rho.studio.ui.features.onboarding.OnboardingWelcomeScreen
@@ -254,7 +254,7 @@ class MainActivity : ComponentActivity() {
                     val userFactory = ComponentManager.createUserComponent().viewModelFactory()
                     val onboardingViewModel: OnboardingViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
 
-                    KycFormScreen(
+                    KycFormRouteScreen(
                         viewModel = onboardingViewModel,
                         onSubmitKycSuccess = { navController.navigate(AppRoute.KycSuccessRoute) },
                     )

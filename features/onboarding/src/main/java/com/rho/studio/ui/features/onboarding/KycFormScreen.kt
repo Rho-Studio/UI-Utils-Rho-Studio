@@ -10,11 +10,11 @@
  * File:         KycFormScreen.kt
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-12-11
+ * Date:         2026-12-17
  * ============================================================================
  * Description:
  *      Stateless Composable screen for Identity Onboarding data collection form.
- *      Enforces inline validation and auto-uppercasing for RFC (13) and CURP (18)
+ *      Enforces real-time inline regex validation for Mexican RFC (13) and CURP (18)
  *      inside a high-legibility RhoGlassCard container.
  * ============================================================================
  */
@@ -56,23 +56,25 @@ import com.rho.studio.ui.core.ui.components.RhoGlassCard
 import com.rho.studio.ui.core.ui.theme.rhoGlassBackground
 import com.rho.studio.ui.features.onboarding.model.OnboardingUiState
 
+/** Mexican RFC Regex Pattern (13 characters persona física). */
+private val RFC_REGEX = Regex("^[A-Z&Ñ]{3,4}\\d{6}[A-Z0-9]{3}$")
+
+/** Mexican CURP Regex Pattern (18 characters). */
+private val CURP_REGEX = Regex("^[A-Z]{4}\\d{6}[HM][A-Z]{5}[A-Z0-9]\\d$")
+
+fun isValidRfc(rfc: String): Boolean = rfc.matches(RFC_REGEX)
+fun isValidCurp(curp: String): Boolean = curp.matches(CURP_REGEX)
+
 /**
- * Identity Onboarding Data Collection Form Screen.
+ * Stateful NavHost route wrapper for [KycFormScreen].
  */
 @Composable
-fun KycFormScreen(
+fun KycFormRouteScreen(
     viewModel: OnboardingViewModel,
     onSubmitKycSuccess: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-
-    var fullName by remember { mutableStateOf("") }
-    var documentNumber by remember { mutableStateOf("") }
-    var dateOfBirth by remember { mutableStateOf("") }
-    var address by remember { mutableStateOf("") }
-    var rfc by remember { mutableStateOf("") }
-    var curp by remember { mutableStateOf("") }
 
     LaunchedEffect(uiState) {
         if (uiState is OnboardingUiState.Success) {
@@ -80,6 +82,38 @@ fun KycFormScreen(
             onSubmitKycSuccess()
         }
     }
+
+    KycFormScreen(
+        uiState = uiState,
+        onSubmitKyc = { name, doc, rfc, curp ->
+            viewModel.submitKycData(
+                fullName = name,
+                documentNumber = doc,
+                dateOfBirth = "",
+                address = "",
+                rfc = rfc,
+                curp = curp,
+            )
+        },
+        modifier = modifier,
+    )
+}
+
+/**
+ * Purely Stateless Identity Onboarding Data Collection Form Screen.
+ */
+@Composable
+fun KycFormScreen(
+    uiState: OnboardingUiState,
+    onSubmitKyc: (fullName: String, doc: String, rfc: String, curp: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var fullName by remember { mutableStateOf("") }
+    var documentNumber by remember { mutableStateOf("") }
+    var rfc by remember { mutableStateOf("") }
+    var curp by remember { mutableStateOf("") }
+
+    val isFormComplete = fullName.isNotBlank() && documentNumber.isNotBlank() && isValidRfc(rfc) && isValidCurp(curp)
 
     Box(
         modifier = modifier
@@ -156,7 +190,14 @@ fun KycFormScreen(
                     value = rfc,
                     onValueChange = { if (it.length <= 13) rfc = it.uppercase() },
                     label = { Text("RFC (13 Caracteres)") },
-                    supportingText = { Text("${rfc.length}/13", color = Color.LightGray) },
+                    isError = rfc.isNotBlank() && !isValidRfc(rfc),
+                    supportingText = {
+                        if (rfc.isNotBlank() && !isValidRfc(rfc)) {
+                            Text("RFC inválido (13 caracteres formato oficial)", color = Color(0xFFFF6B6B))
+                        } else {
+                            Text("${rfc.length}/13", color = Color.LightGray)
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("onboarding_form_rfc"),
@@ -168,6 +209,7 @@ fun KycFormScreen(
                         unfocusedLabelColor = Color.LightGray,
                         focusedBorderColor = colorResource(id = R.color.rho_red),
                         unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
+                        errorBorderColor = Color(0xFFFF6B6B),
                     ),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -176,7 +218,14 @@ fun KycFormScreen(
                     value = curp,
                     onValueChange = { if (it.length <= 18) curp = it.uppercase() },
                     label = { Text("CURP (18 Caracteres)") },
-                    supportingText = { Text("${curp.length}/18", color = Color.LightGray) },
+                    isError = curp.isNotBlank() && !isValidCurp(curp),
+                    supportingText = {
+                        if (curp.isNotBlank() && !isValidCurp(curp)) {
+                            Text("CURP inválida (18 caracteres formato oficial)", color = Color(0xFFFF6B6B))
+                        } else {
+                            Text("${curp.length}/18", color = Color.LightGray)
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("onboarding_form_curp"),
@@ -188,13 +237,14 @@ fun KycFormScreen(
                         unfocusedLabelColor = Color.LightGray,
                         focusedBorderColor = colorResource(id = R.color.rho_red),
                         unfocusedBorderColor = Color.White.copy(alpha = 0.4f),
+                        errorBorderColor = Color(0xFFFF6B6B),
                     ),
                 )
                 Spacer(modifier = Modifier.height(24.dp))
 
                 if (uiState is OnboardingUiState.Error) {
                     Text(
-                        text = (uiState as OnboardingUiState.Error).message,
+                        text = uiState.message,
                         color = Color(0xFFFF6B6B),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -209,16 +259,8 @@ fun KycFormScreen(
                     )
                 } else {
                     Button(
-                        onClick = {
-                            viewModel.submitKycData(
-                                fullName = fullName,
-                                documentNumber = documentNumber,
-                                dateOfBirth = dateOfBirth,
-                                address = address,
-                                rfc = rfc,
-                                curp = curp,
-                            )
-                        },
+                        onClick = { onSubmitKyc(fullName, documentNumber, rfc, curp) },
+                        enabled = isFormComplete,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp)
@@ -226,6 +268,7 @@ fun KycFormScreen(
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colorResource(id = R.color.rho_red),
+                            disabledContainerColor = Color.Gray.copy(alpha = 0.4f),
                         ),
                     ) {
                         Text(
