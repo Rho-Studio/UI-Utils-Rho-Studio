@@ -10,11 +10,12 @@
  * File:         ConsentNoticeScreen.kt
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-12-17
+ * Date:         2026-12-22
  * ============================================================================
  * Description:
  *      Stateless Composable screen presenting Privacy Notice details inside a high-contrast
- *      RhoGlassCard container, enforcing express consent under Mexican LFPDPPP Art. 7 & 15,
+ *      RhoGlassCard container with dynamic LazyColumn legal text rendering,
+ *      enforcing express consent under Mexican LFPDPPP Art. 7 & 15,
  *      and displaying a glass skeleton loader during dynamic API notice fetching.
  * ============================================================================
  */
@@ -35,9 +36,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -52,7 +52,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -66,18 +65,15 @@ import com.rho.studio.ui.core.ui.theme.rhoGlassBackground
 import com.rho.studio.ui.features.onboarding.model.OnboardingUiState
 
 /**
- * Consent Notice & Express Consent Screen.
- *
- * Rendered inside a reusable [RhoGlassCard] for crystal clear text legibility and contrast.
+ * Stateful NavHost route wrapper for [ConsentNoticeScreen].
  */
 @Composable
-fun ConsentNoticeScreen(
+fun ConsentNoticeRouteScreen(
     viewModel: OnboardingViewModel,
     onConsentGranted: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var isAccepted by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.loadActivePrivacyNotice()
@@ -89,6 +85,28 @@ fun ConsentNoticeScreen(
             onConsentGranted()
         }
     }
+
+    ConsentNoticeScreen(
+        uiState = uiState,
+        onLoadNotice = { viewModel.loadActivePrivacyNotice() },
+        onSubmitConsent = { noticeId, isAccepted -> viewModel.submitConsent(noticeId, isAccepted) },
+        modifier = modifier,
+    )
+}
+
+/**
+ * Purely Stateless Consent Notice & Express Consent Screen.
+ *
+ * Rendered inside a reusable [RhoGlassCard] with high-performance [LazyColumn] text container.
+ */
+@Composable
+fun ConsentNoticeScreen(
+    uiState: OnboardingUiState,
+    onLoadNotice: () -> Unit,
+    onSubmitConsent: (noticeId: String, isAccepted: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isAccepted by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -116,18 +134,20 @@ fun ConsentNoticeScreen(
                         modifier = Modifier.testTag("consent_notice_title"),
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Column(
+                    LazyColumn(
                         modifier = Modifier
                             .weight(1f)
-                            .verticalScroll(rememberScrollState()),
+                            .testTag("consent_notice_scroll_list"),
                     ) {
-                        Text(
-                            text = notice.content,
-                            fontSize = 15.sp,
-                            color = Color(0xFFE0E0E0),
-                            lineHeight = 22.sp,
-                            modifier = Modifier.testTag("consent_notice_content"),
-                        )
+                        item {
+                            Text(
+                                text = notice.content,
+                                fontSize = 15.sp,
+                                color = Color(0xFFE0E0E0),
+                                lineHeight = 22.sp,
+                                modifier = Modifier.testTag("consent_notice_content"),
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(
@@ -155,7 +175,7 @@ fun ConsentNoticeScreen(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(
-                        onClick = { viewModel.submitConsent(notice.id, isAccepted) },
+                        onClick = { onSubmitConsent(notice.id, isAccepted) },
                         enabled = isAccepted,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -192,7 +212,7 @@ fun ConsentNoticeScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(
-                            onClick = { viewModel.loadActivePrivacyNotice() },
+                            onClick = onLoadNotice,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colorResource(id = R.color.rho_red),
                             ),
