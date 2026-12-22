@@ -38,7 +38,11 @@ The global navigation graph is defined in `MainActivity.kt` inside a Compose `Na
 
 | Route Contract | Destination Composable | Scope / DI Component | Access Level | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `LoginRoute` | `LoginScreen` | `AppComponent` (`@AppScope`) | Public / Guest | Authentication entry point featuring email & password validation fields. |
+| `OnboardingWelcomeRoute` | `OnboardingWelcomeScreen` | `AppComponent` (`@AppScope`) | Public / New User | Initial onboarding welcome screen featuring Rho Studio branding and entrance animations. |
+| `ConsentNoticeRoute` | `ConsentNoticeRouteScreen` | `UserComponent` (`@UserScope`) | Public / New User | Privacy Notice & LFPDPPP express consent screen inside `RhoGlassCard` with dynamic `LazyColumn` scrolling. |
+| `LoginRoute` | `LoginScreen` | `AppComponent` (`@AppScope`) | Public / Guest | Authentication entry point inside `RhoGlassCard` featuring email & password validation fields. |
+| `KycFormRoute` | `KycFormRouteScreen` | `UserComponent` (`@UserScope`) | Authenticated / Pending Onboard | Identity Onboarding data collection form featuring inline Mexican RFC & CURP regex validation inside `RhoGlassCard`. |
+| `KycSuccessRoute` | `KycSuccessScreen` | `UserComponent` (`@UserScope`) | Authenticated / Onboard Done | Onboarding completion confirmation screen presenting success badge inside `RhoGlassCard`. |
 | `HomeRoute` | `HomeScreen` | `UserComponent` (`@UserScope`) | Authenticated | Primary landing dashboard. Hosts the header, frosted glass `TopNavigationBar` (Loans, Balance, Transfers, Cards), and `SelectedModuleView`. |
 | `ProfileRoute` | `ProfileScreen` | `UserComponent` (`@UserScope`) | Authenticated | User profile management screen with avatar header, settings options, and logout trigger. |
 | `LoanDetailRoute` | `LoanDetailScreen` | `UserComponent` (`@UserScope`) | Authenticated | Parameterized screen displaying specific loan contract details (`loanId`). |
@@ -53,6 +57,25 @@ In Jetpack Compose, the `NavHost` composable initializes and manages an internal
 - **Controller (`NavController`)**: Central coordinator orchestrating backstack manipulation and navigation calls.
 - **Destinations (`NavDestination`)**: Nodes created by `composable<AppRoute.X> { ... }`.
 - **Route (`AppRoute`)**: `@Serializable` type-safe contracts identifying destinations.
+
+### 2.2 Navigation Destination Scoping vs. Reusable UI Composables
+
+Following official Google Android Architecture recommendations ("Use ViewModels at screen level / destinations or graphs when using Jetpack Navigation; do not use ViewModels in reusable pieces of UI"), screens in Rho Studio UI follow a strict two-layer composable separation:
+
+1. **Navigation Destination (`composable<AppRoute.X>`)**:
+   The call site inside `MainActivity.kt` `NavHost` where the `ViewModel` is retrieved using the scoped Dagger factory (`ComponentManager.createUserComponent().viewModelFactory()`).
+
+2. **Stateful Route Collector (`KycFormRouteScreen` / `ScreenRoute`)**:
+   The screen-level state holder positioned at the navigation destination boundary. It collects UI state from the `ViewModel` via `collectAsStateWithLifecycle()` and handles navigation callback wiring.
+
+3. **Stateless UI Composable (`KycFormScreen` / `Screen`)**:
+   The pure UI layout rendering composable. It accepts raw state data (`uiState`) and event lambdas (`onSubmitKyc`) and contains zero references to ViewModels, Dagger components, or background coroutine scopes.
+
+#### Architectural Benefits
+
+- **Performance & Recomposition**: Stateless composables are marked as skippable by the Compose compiler, preventing unnecessary recompositions when state parameters remain unchanged.
+- **Isolated Testability**: Stateless UI composables can be unit tested directly in JVM / `ComposeTestRule` by passing test state parameters without requiring ViewModels, Dagger graphs, or mock dispatchers.
+- **IDE Preview Support**: Stateless composables can be rendered instantly in Android Studio `@Preview` for multiple UI states (`Initial`, `Loading`, `Error`) without triggering framework lifecycle exceptions.
 
 ---
 
@@ -179,6 +202,16 @@ LaunchedEffect(isAuthenticated) {
    - Resets input fields in `LoginViewModel`.
    - Calls `ComponentManager.destroyUserComponent()`, clearing the `@UserScope` Dagger graph and freeing sensitive objects for garbage collection.
    - Navigates to `AppRoute.LoginRoute` and pops `AppRoute.HomeRoute` (`popUpTo<AppRoute.HomeRoute> { inclusive = true }`), preventing post-logout access to authenticated screens via back navigation.
+
+### 4.3 Onboarding Flow Backstack Guarantees
+1. **Welcome to Privacy Consent (`OnboardingWelcomeRoute` -> `ConsentNoticeRoute`)**:
+   - Navigates to `ConsentNoticeRoute` with `popUpTo<AppRoute.OnboardingWelcomeRoute> { inclusive = true }`, popping the Welcome screen.
+2. **Consent to Identity Onboarding (`ConsentNoticeRoute` -> `KycFormRoute`)**:
+   - Navigates to `KycFormRoute` with `popUpTo<AppRoute.ConsentNoticeRoute> { inclusive = true }`, popping the Consent screen.
+3. **Form to Success (`KycFormRoute` -> `KycSuccessRoute`)**:
+   - Submitting valid identity data navigates to `KycSuccessRoute` with `popUpTo<AppRoute.KycFormRoute> { inclusive = true }`. Pressing the system Back button on `KycSuccessScreen` will not return the user to the form.
+4. **Success to Home Handoff (`KycSuccessRoute` -> `HomeRoute`)**:
+   - Tapping "Ir al Inicio" completes onboarding, refreshes session status, and navigates to `HomeRoute` with `popUpTo<AppRoute.OnboardingWelcomeRoute> { inclusive = true }`, clearing all onboarding routes from the backstack.
 
 ---
 

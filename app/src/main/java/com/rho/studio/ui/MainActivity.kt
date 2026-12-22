@@ -57,7 +57,7 @@ import com.rho.studio.ui.features.home.HomeScreen
 import com.rho.studio.ui.features.home.HomeViewModel
 import com.rho.studio.ui.features.loans.LoanDetailScreen
 import com.rho.studio.ui.features.loans.LoanDetailViewModel
-import com.rho.studio.ui.features.onboarding.ConsentNoticeScreen
+import com.rho.studio.ui.features.onboarding.ConsentNoticeRouteScreen
 import com.rho.studio.ui.features.onboarding.KycFormRouteScreen
 import com.rho.studio.ui.features.onboarding.KycSuccessScreen
 import com.rho.studio.ui.features.onboarding.OnboardingViewModel
@@ -241,7 +241,7 @@ class MainActivity : ComponentActivity() {
                     val userFactory = ComponentManager.createUserComponent().viewModelFactory()
                     val onboardingViewModel: OnboardingViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
 
-                    ConsentNoticeScreen(
+                    ConsentNoticeRouteScreen(
                         viewModel = onboardingViewModel,
                         onConsentGranted = {
                             navController.navigate(AppRoute.LoginRoute) {
@@ -256,7 +256,11 @@ class MainActivity : ComponentActivity() {
 
                     KycFormRouteScreen(
                         viewModel = onboardingViewModel,
-                        onSubmitKycSuccess = { navController.navigate(AppRoute.KycSuccessRoute) },
+                        onSubmitKycSuccess = {
+                            navController.navigate(AppRoute.KycSuccessRoute) {
+                                popUpTo<AppRoute.KycFormRoute> { inclusive = true }
+                            }
+                        },
                     )
                 }
                 composable<AppRoute.KycSuccessRoute> {
