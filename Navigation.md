@@ -81,7 +81,7 @@ Following official Google Android Architecture recommendations ("Use ViewModels 
 
 ## 3. High-Level Navigation Architecture
 
-The diagram below illustrates how `MainActivity` coordinates session states, route destinations, Dagger component factories, and navigation callbacks, styled according to the **Rho Studio Design System**:
+The diagram below illustrates how `MainActivity` coordinates session states, modular feature subgraphs (`NavGraphBuilder` extensions), route destinations, Dagger component factories, and navigation callbacks, styled according to the **Rho Studio Design System**:
 
 ```mermaid
 %%{init: {
@@ -107,35 +107,60 @@ flowchart TD
         NH["NavHost (startDestination)"]
     end
 
-    subgraph PreAuthScope["AppScope (AppComponent)"]
-        LoginVM["LoginViewModel"]
+    subgraph FeatureSubgraphs["Modularized NavGraphBuilder Extensions"]
+        OG["onboardingNavGraph()"]
+        AG["authNavGraph()"]
+        HG["homeNavGraph()"]
+        LG["loansNavGraph()"]
+        BG["balanceNavGraph()"]
+        PG["profileNavGraph()"]
     end
 
-    subgraph UserAuthScope["UserScope (UserComponent)"]
-        HVM["HomeViewModel"]
-        HeVM["HeaderViewModel"]
-        PVM["ProfileViewModel"]
-        LoanVM["LoanDetailViewModel"]
-        BVM["BalanceViewModel"]
+    subgraph UserAuthScope["UserScope & AppScope ViewModels"]
+        LoginVM["LoginViewModel (AppScope)"]
+        OnboardVM["OnboardingViewModel (UserScope)"]
+        HVM["HomeViewModel (UserScope)"]
+        HeVM["HeaderViewModel (UserScope)"]
+        PVM["ProfileViewModel (UserScope)"]
+        LoanVM["LoanDetailViewModel (UserScope)"]
+        BVM["BalanceViewModel (UserScope)"]
     end
 
     subgraph Destinations["Compose Destinations"]
-        Login["AppRoute.LoginRoute<br/>(LoginScreen)"]
-        Home["AppRoute.HomeRoute<br/>(HomeScreen)"]
-        Profile["AppRoute.ProfileRoute<br/>(ProfileScreen)"]
-        Loan["AppRoute.LoanDetailRoute(loanId)<br/>(LoanDetailScreen)"]
-        Balance["AppRoute.BalanceRoute<br/>(BalanceScreen)"]
+        Welcome["OnboardingWelcomeRoute"]
+        Consent["ConsentNoticeRoute"]
+        KycForm["KycFormRoute"]
+        KycSuccess["KycSuccessRoute"]
+        Login["LoginRoute"]
+        Home["HomeRoute"]
+        Profile["ProfileRoute"]
+        Loan["LoanDetailRoute(loanId)"]
+        Balance["BalanceRoute"]
     end
 
-    SM -->|"SessionState (Authenticated / Guest)"| LE
-    LE -->|"navigate(HomeRoute) / navigate(LoginRoute)"| NH
+    SM -->|"SessionState / isOnboardingCompleted"| LE
+    LE -->|"navigate(startDestination)"| NH
 
-    NH -->|"composable<LoginRoute>"| Login
-    NH -->|"composable<HomeRoute>"| Home
-    NH -->|"composable<ProfileRoute>"| Profile
-    NH -->|"composable<LoanDetailRoute>"| Loan
-    NH -->|"composable<BalanceRoute>"| Balance
+    NH --> OG
+    NH --> AG
+    NH --> HG
+    NH --> LG
+    NH --> BG
+    NH --> PG
 
+    OG --> Welcome
+    OG --> Consent
+    OG --> KycForm
+    OG --> KycSuccess
+    AG --> Login
+    HG --> Home
+    LG --> Loan
+    BG --> Balance
+    PG --> Profile
+
+    OnboardVM -->|"Injected into"| Consent
+    OnboardVM -->|"Injected into"| KycForm
+    OnboardVM -->|"Injected into"| KycSuccess
     LoginVM -->|"Injected into"| Login
     HVM -->|"Injected into"| Home
     HeVM -->|"Injected into"| Home
@@ -143,27 +168,28 @@ flowchart TD
     LoanVM -->|"Injected into"| Loan
     BVM -->|"Injected into"| Balance
 
+    Welcome -->|"Get Started -> navigate(ConsentNoticeRoute)"| Consent
+    Consent -->|"Aceptar -> navigate(KycFormRoute)"| KycForm
+    KycForm -->|"Submit -> navigate(KycSuccessRoute)"| KycSuccess
+    KycSuccess -->|"Complete -> navigate(HomeRoute)"| Home
     Home -->|"onProfileClick -> navigate(ProfileRoute)"| Profile
     Home -->|"onLoanClick(id) -> navigate(LoanDetailRoute(id))"| Loan
     Home -->|"onBalanceClick -> navigate(BalanceRoute)"| Balance
     Profile -->|"onBackClick () -> popBackStack()"| Home
-    Profile -->|"onLogoutClick () -> profileViewModel.logout()"| SM
+    Profile -->|"onLogoutClick -> profileViewModel.logout()"| SM
 
-    %% Use contrasting shades from each source node class for readable arrows.
-    linkStyle 0,1,2,3,4,5,6 stroke:#D32F2F,stroke-width:2px
-    linkStyle 7,8,9,10,11,12 stroke:#9E9E9E,stroke-width:2px
-    linkStyle 13,14,15,16,17 stroke:#BDBDBD,stroke-width:2px
+    linkStyle default stroke:#D32F2F,stroke-width:2px
 
     classDef rhoNode fill:#D32F2F,stroke:#FFFFFF,color:#FFFFFF,stroke-width:1.5px
     classDef darkNode fill:#333333,stroke:#D32F2F,color:#FFFFFF
     classDef featureNode fill:#4A4A4A,stroke:#D32F2F,color:#FFFFFF
 
     class SM,LE,NH rhoNode
-    class LoginVM,LoanVM,HVM,HeVM,PVM,BVM darkNode
-    class Login,Home,Profile,Loan,Balance featureNode
+    class OG,AG,HG,LG,BG,PG,LoginVM,OnboardVM,LoanVM,HVM,HeVM,PVM,BVM darkNode
+    class Welcome,Consent,KycForm,KycSuccess,Login,Home,Profile,Loan,Balance featureNode
 
     style RootHost fill:#1E1E1E,stroke:#D32F2F,color:#FFFFFF
-    style PreAuthScope fill:#2A2A2A,stroke:#D32F2F,color:#FFFFFF
+    style FeatureSubgraphs fill:#2A2A2A,stroke:#D32F2F,color:#FFFFFF
     style UserAuthScope fill:#2A2A2A,stroke:#D32F2F,color:#FFFFFF
     style Destinations fill:#1E1E1E,stroke:#D32F2F,color:#FFFFFF
 ```
@@ -428,93 +454,53 @@ The navigation system is validated using both unit and instrumented integration 
 
 ---
 
-## 8. Future Work: Modularizing NavGraph Builder Across Feature Modules
+## 8. Modularized Feature Subgraphs (`NavGraphBuilder` Extensions)
 
-As the Rho Studio application grows with additional feature modules (`:features:loans`, `:features:balance`, `:features:transfers`, `:features:cards`), the central `NavHost` builder in `MainActivity.kt` can be decoupled into feature-specific extension functions on **`NavGraphBuilder`**.
+To maintain extreme scalability and prevent `MainActivity.kt` code bloat, every feature module exports its own `NavGraphBuilder` extension function. Feature modules encapsulate their own destination definitions, argument parsing (`toRoute<T>()`), and ViewModel factory bindings.
 
-### 8.1 Feature Extension Pattern (`NavGraphBuilder`)
+### 8.1 Production Subgraph Inventory
 
-Each feature module exports its own `NavGraphBuilder` extension function, maintaining complete encapsulation over its destinations, ViewModel provisioning, and screen arguments.
-
-#### Example: Loans Feature Extension (`:features:loans`)
-```kotlin
-package com.rho.studio.ui.features.loans.navigation
-
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
-import androidx.navigation.toRoute
-import com.rho.studio.ui.core.ui.navigation.AppRoute
-import com.rho.studio.ui.features.loans.LoanDetailScreen
-import com.rho.studio.ui.features.loans.LoanDetailViewModel
-
-/**
- * Encapsulates the Loans navigation subgraph within the :features:loans module.
- */
-fun NavGraphBuilder.loansGraph(
-    navController: NavController,
-    userFactoryProvider: () -> ViewModelProvider.Factory,
-) {
-    composable<AppRoute.LoanDetailRoute> { backStackEntry ->
-        val loanViewModel: LoanDetailViewModel = viewModel(factory = userFactoryProvider())
-        val route: AppRoute.LoanDetailRoute = backStackEntry.toRoute()
-
-        LoanDetailScreen(
-            loanId = route.loanId,
-            viewModel = loanViewModel,
-            onBackClick = { navController.popBackStack() },
-        )
-    }
-}
-```
-
-#### Example: Balance Feature Extension (`:features:balance`)
-```kotlin
-package com.rho.studio.ui.features.balance.navigation
-
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
-import com.rho.studio.ui.core.ui.navigation.AppRoute
-import com.rho.studio.ui.features.balance.BalanceScreen
-import com.rho.studio.ui.features.balance.BalanceViewModel
-
-/**
- * Encapsulates the Balance navigation subgraph within the :features:balance module.
- */
-fun NavGraphBuilder.balanceGraph(
-    navController: NavController,
-    userFactoryProvider: () -> ViewModelProvider.Factory,
-) {
-    composable<AppRoute.BalanceRoute> {
-        val balanceViewModel: BalanceViewModel = viewModel(factory = userFactoryProvider())
-
-        BalanceScreen(
-            viewModel = balanceViewModel,
-            onBackClick = { navController.popBackStack() },
-        )
-    }
-}
-```
+| Subgraph Extension | Module | Package | Destinations Encapsulated |
+| :--- | :--- | :--- | :--- |
+| `onboardingNavGraph` | `:features:onboarding` | `com.rho.studio.ui.features.onboarding.navigation` | `OnboardingWelcomeRoute`, `ConsentNoticeRoute`, `KycFormRoute`, `KycSuccessRoute` |
+| `authNavGraph` | `:features:auth` | `com.rho.studio.ui.features.auth.navigation` | `LoginRoute` |
+| `homeNavGraph` | `:features:home` | `com.rho.studio.ui.features.home.navigation` | `HomeRoute` |
+| `loansNavGraph` | `:features:loans` | `com.rho.studio.ui.features.loans.navigation` | `LoanDetailRoute` |
+| `balanceNavGraph` | `:features:balance` | `com.rho.studio.ui.features.balance.navigation` | `BalanceRoute` |
+| `profileNavGraph` | `:features:profile` | `com.rho.studio.ui.features.profile.navigation` | `ProfileRoute` |
 
 ### 8.2 Clean Host Delegation (`MainActivity.kt`)
 
-With feature extensions in place, the root `NavHost` in `MainActivity.kt` becomes an expressive high-level orchestrator:
+The root `NavHost` in `MainActivity.kt` delegates routing directly to feature subgraphs:
 
 ```kotlin
 NavHost(
     navController = navController,
-    startDestination = if (isAuthenticated) AppRoute.HomeRoute else AppRoute.LoginRoute,
+    startDestination = startDestination,
 ) {
-    authGraph(navController, appFactory)
-    homeGraph(navController, userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() })
-    profileGraph(navController, userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() })
-    loansGraph(navController, userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() })
-    balanceGraph(navController, userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() })
+    authNavGraph(appFactory = appFactory)
+    homeNavGraph(
+        navController = navController,
+        themeManager = themeManager,
+        userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() },
+    )
+    profileNavGraph(
+        navController = navController,
+        userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() },
+    )
+    loansNavGraph(
+        navController = navController,
+        userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() },
+    )
+    balanceNavGraph(
+        navController = navController,
+        userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() },
+    )
+    onboardingNavGraph(
+        navController = navController,
+        userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() },
+        onSessionManagerRefresh = { sessionManager.refreshOnboardingStatus() },
+    )
 }
 ```
 
