@@ -37,6 +37,7 @@ class FakeSessionRepository : SessionRepository {
 
     override suspend fun clearSession() {
         currentUser = null
+        onboardingCompleted = false
     }
 
     override suspend fun isOnboardingCompleted(): Boolean {

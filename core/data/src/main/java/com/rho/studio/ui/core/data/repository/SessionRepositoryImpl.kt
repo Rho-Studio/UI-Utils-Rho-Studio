@@ -1,19 +1,19 @@
-/**
+/** https://rho.studio/
  * ██████╗ ██╗  ██╗ ██████╗     ███████╗████████╗██╗   ██╗██████╗ ██╗ ██████╗
  * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
  * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
  * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
  * ██║  ██║██║  ██║╚██████╔╝    ███████║   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
- * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
- *
- * ==============================================================================================
+ * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝  ██ ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
+ * ============================================================================
  * File:         SessionRepositoryImpl.kt
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-12-14
- * ==============================================================================================
- * Description: Implementation of SessionRepository using Jetpack DataStore.
- * ==============================================================================================
+ * Date:         2026-12-23
+ * ============================================================================
+ * Description: Implementation of SessionRepository using Jetpack DataStore
+ *              with in-memory fast-path caching.
+ * ============================================================================
  */
 package com.rho.studio.ui.core.data.repository
 
@@ -34,7 +34,7 @@ import javax.inject.Singleton
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "session_prefs")
 
 /**
- * Implementation of [SessionRepository] using Preferences DataStore.
+ * Implementation of [SessionRepository] using Preferences DataStore with fast-path memory caching.
  */
 @Singleton
 class SessionRepositoryImpl @Inject constructor(
@@ -42,6 +42,9 @@ class SessionRepositoryImpl @Inject constructor(
 ) : SessionRepository {
 
     private val gson = Gson()
+
+    @Volatile
+    private var cachedOnboardingCompleted: Boolean? = null
 
     companion object {
         private val PREF_KEY_USER = stringPreferencesKey("pref_current_user")
@@ -66,6 +69,7 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun clearSession() {
+        cachedOnboardingCompleted = false
         context.dataStore.edit { preferences ->
             preferences.remove(PREF_KEY_USER)
             preferences.remove(PREF_KEY_ONBOARDING_COMPLETED)
@@ -73,11 +77,15 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun isOnboardingCompleted(): Boolean {
+        cachedOnboardingCompleted?.let { return it }
         val preferences = context.dataStore.data.first()
-        return preferences[PREF_KEY_ONBOARDING_COMPLETED] ?: false
+        val completed = preferences[PREF_KEY_ONBOARDING_COMPLETED] ?: false
+        cachedOnboardingCompleted = completed
+        return completed
     }
 
     override suspend fun setOnboardingCompleted(completed: Boolean) {
+        cachedOnboardingCompleted = completed
         context.dataStore.edit { preferences ->
             preferences[PREF_KEY_ONBOARDING_COMPLETED] = completed
         }
