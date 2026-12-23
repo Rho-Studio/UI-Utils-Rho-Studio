@@ -3,7 +3,7 @@ name: Android Debug CI/CD Rho.Studio®
 on:
   workflow_dispatch: 
   push:
-    branches: [ "68-customer-onboard" ]
+    branches: [ "77-modularizing-navgraphbuilder-by-feature-subgraphs" ]
   pull_request:
     branches: [ "dev" , "pre-release" ]
 

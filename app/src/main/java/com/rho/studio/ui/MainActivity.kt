@@ -1,21 +1,19 @@
-/**
+/** https://rho.studio/
  * ██████╗ ██╗  ██╗ ██████╗     ███████╗████████╗██╗   ██╗██████╗ ██╗ ██████╗
  * ██╔══██╗██║  ██║██╔═══██╗    ██╔════╝╚══██╔══╝██║   ██║██╔══██╗██║██╔═══██╗
  * ██████╔╝███████║██║   ██║    ███████╗   ██║   ██║   ██║██║  ██║██║██║   ██║
  * ██╔══██╗██╔══██║██║   ██║    ╚════██║   ██║   ██║   ██║██║  ██║██║██║   ██║
- * ██║  ██║██║  ██║╚██████╔╝    ███████╗   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
- * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝     ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
- *
+ * ██║  ██║██║  ██║╚██████╔╝    ███████║   ██║   ╚██████╔╝██████╔╝██║╚██████╔╝
+ * ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝  ██ ╚══════╝   ╚═╝    ╚═════╝ ╚═════╝ ╚═╝ ╚═════╝
  * ==========================================================================
  * File:         MainActivity.kt
  * Author:       Alexis Tercero
  * Email:        alexis.tercero@rho.studio
- * Date:         2026-12-03
+ * Date:         2026-12-23
  * ==========================================================================
  * Description:
- *      The primary entry point for the RHO Studio application, migrated to 
- *      pure Jetpack Compose.
- *      Screen Assembly: Built LoginScreen, HomeScreen, and ProfileScreen.
+ *      The primary entry point for the Rho.Studio app, using Jetpack Compose
+ *      and modular NavGraphBuilder feature subgraphs.
  *      Main Entry Point: Migrated MainActivity to ComponentActivity.
  *      Navigation: Implemented NavHost for routing based on SessionManager state.
  *      Dagger Scoping: Orchestrates UserComponent lifecycle, ensuring data cleanup
@@ -40,30 +38,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
 import com.rho.studio.ui.core.data.manager.SessionManager
 import com.rho.studio.ui.core.data.manager.ThemeManager
 import com.rho.studio.ui.core.domain.model.SessionState
 import com.rho.studio.ui.core.ui.navigation.AppRoute
 import com.rho.studio.ui.core.ui.theme.UITheme
 import com.rho.studio.ui.di.ComponentManager
-import com.rho.studio.ui.features.auth.LoginScreen
 import com.rho.studio.ui.features.auth.LoginViewModel
-import com.rho.studio.ui.features.balance.BalanceScreen
-import com.rho.studio.ui.features.balance.BalanceViewModel
-import com.rho.studio.ui.features.home.HomeScreen
-import com.rho.studio.ui.features.home.HomeViewModel
-import com.rho.studio.ui.features.loans.LoanDetailScreen
-import com.rho.studio.ui.features.loans.LoanDetailViewModel
-import com.rho.studio.ui.features.onboarding.ConsentNoticeRouteScreen
-import com.rho.studio.ui.features.onboarding.KycFormRouteScreen
-import com.rho.studio.ui.features.onboarding.KycSuccessScreen
-import com.rho.studio.ui.features.onboarding.OnboardingViewModel
-import com.rho.studio.ui.features.onboarding.OnboardingWelcomeScreen
-import com.rho.studio.ui.features.profile.ProfileScreen
-import com.rho.studio.ui.features.profile.ProfileViewModel
+import com.rho.studio.ui.features.auth.navigation.authNavGraph
+import com.rho.studio.ui.features.balance.navigation.balanceNavGraph
+import com.rho.studio.ui.features.home.navigation.homeNavGraph
+import com.rho.studio.ui.features.loans.navigation.loansNavGraph
+import com.rho.studio.ui.features.onboarding.navigation.onboardingNavGraph
+import com.rho.studio.ui.features.profile.navigation.profileNavGraph
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -171,112 +159,30 @@ class MainActivity : ComponentActivity() {
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
-            ) { // <--- NavGraphBuilder scope constructing the NavGraph
-                composable<AppRoute.LoginRoute> {
-                    LoginScreen(viewModel = loginViewModel)
-                }
-                composable<AppRoute.HomeRoute> {
-                    /**
-                     * # Tiered DI Scoping
-                     * ViewModels are provided by the dynamic UserComponent,
-                     * which only exists while the user is actively authenticated.
-                     */
-                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
-                    val homeViewModel: HomeViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
-                    val headerViewModel: com.rho.studio.ui.core.ui.headers.HeaderViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
-
-                    HomeScreen(
-                        homeViewModel = homeViewModel,
-                        headerViewModel = headerViewModel,
-                        themeManager = themeManager,
-                        onProfileClick = { navController.navigate(AppRoute.ProfileRoute) },
-                        onLoanClick = { loanId ->
-                            navController.navigate(AppRoute.LoanDetailRoute(loanId = loanId))
-                        },
-                        onBalanceClick = {
-                            navController.navigate(AppRoute.BalanceRoute)
-                        },
-                    )
-                }
-                composable<AppRoute.ProfileRoute> {
-                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
-                    val profileViewModel: ProfileViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
-
-                    ProfileScreen(
-                        viewModel = profileViewModel,
-                        onBackClick = { navController.popBackStack() },
-                        onLogoutClick = { profileViewModel.logout() },
-                    )
-                }
-                composable<AppRoute.LoanDetailRoute> { backStackEntry ->
-                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
-                    val loanViewModel: LoanDetailViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
-                    val route: AppRoute.LoanDetailRoute = backStackEntry.toRoute()
-
-                    LoanDetailScreen(
-                        loanId = route.loanId,
-                        viewModel = loanViewModel,
-                        onBackClick = { navController.popBackStack() },
-                    )
-                }
-                composable<AppRoute.BalanceRoute> {
-                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
-                    val balanceViewModel: BalanceViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
-
-                    BalanceScreen(
-                        viewModel = balanceViewModel,
-                        onBackClick = { navController.popBackStack() },
-                    )
-                }
-                composable<AppRoute.OnboardingWelcomeRoute> {
-                    OnboardingWelcomeScreen(
-                        onGetStartedClick = {
-                            navController.navigate(AppRoute.ConsentNoticeRoute) {
-                                popUpTo<AppRoute.OnboardingWelcomeRoute> { inclusive = true }
-                            }
-                        },
-                    )
-                }
-                composable<AppRoute.ConsentNoticeRoute> {
-                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
-                    val onboardingViewModel: OnboardingViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
-
-                    ConsentNoticeRouteScreen(
-                        viewModel = onboardingViewModel,
-                        onConsentGranted = {
-                            navController.navigate(AppRoute.LoginRoute) {
-                                popUpTo<AppRoute.ConsentNoticeRoute> { inclusive = true }
-                            }
-                        },
-                    )
-                }
-                composable<AppRoute.KycFormRoute> {
-                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
-                    val onboardingViewModel: OnboardingViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
-
-                    KycFormRouteScreen(
-                        viewModel = onboardingViewModel,
-                        onSubmitKycSuccess = {
-                            navController.navigate(AppRoute.KycSuccessRoute) {
-                                popUpTo<AppRoute.KycFormRoute> { inclusive = true }
-                            }
-                        },
-                    )
-                }
-                composable<AppRoute.KycSuccessRoute> {
-                    val userFactory = ComponentManager.createUserComponent().viewModelFactory()
-                    val onboardingViewModel: OnboardingViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = userFactory)
-
-                    KycSuccessScreen(
-                        onCompleteOnboarding = {
-                            onboardingViewModel.completeOnboarding()
-                            sessionManager.refreshOnboardingStatus()
-                            navController.navigate(AppRoute.HomeRoute) {
-                                popUpTo<AppRoute.KycSuccessRoute> { inclusive = true }
-                            }
-                        },
-                    )
-                }
+            ) {
+                authNavGraph(appFactory = appFactory)
+                homeNavGraph(
+                    navController = navController,
+                    themeManager = themeManager,
+                    userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() },
+                )
+                profileNavGraph(
+                    navController = navController,
+                    userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() },
+                )
+                loansNavGraph(
+                    navController = navController,
+                    userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() },
+                )
+                balanceNavGraph(
+                    navController = navController,
+                    userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() },
+                )
+                onboardingNavGraph(
+                    navController = navController,
+                    userFactoryProvider = { ComponentManager.createUserComponent().viewModelFactory() },
+                    onSessionManagerRefresh = { sessionManager.refreshOnboardingStatus() },
+                )
             }
 
             if (isLoading) {
